@@ -30,7 +30,10 @@ var screen_material: ShaderMaterial
 var screen_texture: ImageTexture
 var status: Label3D
 var buttons := {}
-var steel := material(Color("#7b879d"), 0.68)
+var steel := finish(preload("res://BrushedSteel.gdshader"))
+var grille := finish(preload("res://SpeakerGrille.gdshader"))
+var fastener := material(Color("#a7b1b9"), 0.57)
+var gasket := material(Color("#111318"), 0.05)
 var charcoal := material(Color("#171923"), 0.34)
 var blue := material(Color("#172b47"), 0.28)
 var rubber := material(Color("#202532"), 0.0)
@@ -40,6 +43,11 @@ static func material(tint: Color, metal: float = 0.0) -> StandardMaterial3D:
 	surface.albedo_color = tint
 	surface.metallic = metal
 	surface.roughness = 0.53
+	return surface
+
+static func finish(shader: Shader) -> ShaderMaterial:
+	var surface := ShaderMaterial.new()
+	surface.shader = shader
 	return surface
 
 func mesh(shape: Mesh, at: Vector3, surface: Material) -> MeshInstance3D:
@@ -110,6 +118,7 @@ func tube(from: Vector3, to: Vector3, radius: float, surface: Material) -> void:
 	node.quaternion = Quaternion(Vector3.UP, (to - from).normalized())
 
 func control(title: String, action: int, at: Vector3, surface: Material) -> void:
+	box(Vector3(0.105, 0.075, 0.021), at - Vector3.BACK * 0.008, gasket)
 	box(Vector3(0.095, 0.065, 0.035), at, surface)
 	label(title, at + Vector3(0, 0, 0.021), 25)
 	if action < 0:
@@ -129,7 +138,13 @@ func control(title: String, action: int, at: Vector3, surface: Material) -> void
 
 func build() -> void:
 	box(Vector3(WIDTH, 1.88, DEPTH), Vector3(0, 0.94, -DEPTH / 2.0), charcoal)
-	box(Vector3(1.10, 1.02, 0.048), Vector3(0, 1.32, 0.02), blue)
+	box(Vector3(1.12, 1.02, 0.048), Vector3(0, 1.32, 0.02), blue)
+	for side in [-1, 1]:
+		box(Vector3(0.027, 1.47, 0.065), Vector3(side * 0.582, 1.15, 0.008), steel)
+	box(Vector3(1.18, 0.066, 0.048), Vector3(0, 0.10, 0.009), rubber)
+	box(Vector3(1.097, 0.65, 0.040), Vector3(0, 0.463, 0.010), gasket)
+	box(Vector3(1.08, 0.013, 0.045), Vector3(0, 0.789, 0.031), steel)
+	box(Vector3(0.812, 0.635, 0.057), Vector3(0, 1.405, 0.049), steel)
 	box(Vector3(0.785, 0.613, 0.059), Vector3(0, 1.405, 0.051), rubber)
 	var screen := QuadMesh.new()
 	screen.size = Vector2(0.72, 0.54)
@@ -171,6 +186,9 @@ void fragment() {
 		cone.bottom_radius = 0.121
 		cone.height = 0.043
 		mesh(cone, Vector3(side * 0.365, 0.413, 0.032), rubber).rotation.x = PI / 2.0
+		var grille_face := QuadMesh.new()
+		grille_face.size = Vector2(0.241, 0.241)
+		mesh(grille_face, Vector3(side * 0.365, 0.413, 0.055), grille)
 
 	lamp_box("neon_top", Color("#d4ecff"), Vector3(0.965, 0.042, 0.035), Vector3(0, 2.205, 0.079))
 	label("DANCE  /  ARCADE", Vector3(0, 2.061, 0.098), 53, 0.00135)
@@ -181,8 +199,12 @@ void fragment() {
 	control("▶", 7, Vector3(-0.182, 1.0, 0.117), blue)
 	control("P2", -1, Vector3(0.306, 1.0, 0.117), lamp("start2", Color("#ffa8be")))
 	add_lamp_effect("start2", Vector3(0.306, 1.0, 0.137), Vector2(0.095, 0.065))
-	box(Vector3(0.211, 0.363, 0.034), Vector3(0, 0.555, 0.033), steel)
-	control("COIN", 4, Vector3(0, 0.605, 0.066), blue)
+	box(Vector3(0.224, 0.379, 0.033), Vector3(0, 0.555, 0.029), steel)
+	box(Vector3(0.203, 0.357, 0.028), Vector3(0, 0.555, 0.049), gasket)
+	box(Vector3(0.076, 0.010, 0.018), Vector3(0, 0.491, 0.068), steel)
+	box(Vector3(0.053, 0.004, 0.015), Vector3(0, 0.491, 0.071), rubber)
+	box(Vector3(0.065, 0.046, 0.019), Vector3(0, 0.442, 0.067), charcoal)
+	control("COIN", 4, Vector3(0, 0.605, 0.080), material(Color("#9d452a")))
 
 	for player in [1, 2]:
 		build_stage(player)
@@ -191,7 +213,15 @@ func build_stage(player: int) -> void:
 	var x := P1_X if player == 1 else -P1_X
 	box(Vector3(PAD_WIDTH, STAGE_TOP - 0.018, STAGE_DEPTH),
 		Vector3(x, (STAGE_TOP - 0.018) / 2, STAGE_Z), steel)
+	box(Vector3(PAD_WIDTH - 0.006, 0.016, STAGE_DEPTH - 0.006),
+		Vector3(x, STAGE_TOP - 0.021, STAGE_Z), gasket)
+	for edge in [-1, 1]:
+		box(Vector3(PAD_WIDTH - 0.008, 0.047, 0.011),
+			Vector3(x, 0.103, STAGE_Z + (STAGE_DEPTH / 2.0) * edge), steel)
+		box(Vector3(PAD_WIDTH - 0.008, 0.009, 0.112),
+			Vector3(x, STAGE_TOP - 0.006, STAGE_Z + 0.474 * edge), steel)
 	var grid := 0.277
+	var screw_positions := PackedVector3Array()
 	var panels := {
 		Vector2i(0, -1): ["up", "↑", Color("#ff5979")],
 		Vector2i(0, 1): ["down", "↓", Color("#ff5979")],
@@ -202,7 +232,7 @@ func build_stage(player: int) -> void:
 		for column in range(-1, 2):
 			var key := Vector2i(column, row)
 			var at := Vector3(x + grid * column, STAGE_TOP - 0.009, STAGE_Z + grid * row)
-			var surface := rubber if key != Vector2i(0, 0) else blue
+			var surface: Material = steel
 			if panels.has(key):
 				var panel: Array = panels[key]
 				var id := "foot %dp %s" % [player, panel[0]]
@@ -211,13 +241,40 @@ func build_stage(player: int) -> void:
 				var arrow := label(panel[1], at + Vector3(0, 0.011, 0), 86, 0.0024)
 				arrow.rotation.x = -PI / 2.0
 			box(Vector3(grid - 0.010, 0.018, grid - 0.010), at, surface)
+			for dz in [-1, 1]:
+				for dx in [-1, 1]:
+					var corner := at + Vector3(dx * 0.115, 0.010, dz * 0.115)
+					if panels.has(key):
+						box(Vector3(0.036, 0.003, 0.036), corner, steel)
+					screw_positions.append(corner + Vector3.UP * 0.002)
+	add_stage_screws(screw_positions)
 	var bar := material(Color("#982a3c"), 0.56)
 	var rear := STAGE_Z + STAGE_DEPTH / 2.0 - 0.050
 	var left := Vector3(x - 0.28, 1.20, rear)
 	var right := Vector3(x + 0.28, 1.20, rear)
+	for mount in [left, right]:
+		box(Vector3(0.106, 0.018, 0.089), Vector3(mount.x, STAGE_TOP, rear - 0.017), steel)
+		tube(Vector3(mount.x, STAGE_TOP, rear), Vector3(mount.x, STAGE_TOP + 0.060, rear), 0.037, gasket)
 	tube(Vector3(left.x, STAGE_TOP, rear), left, 0.028, bar)
 	tube(Vector3(right.x, STAGE_TOP, rear), right, 0.028, bar)
 	tube(left, right, 0.028, bar)
+
+func add_stage_screws(positions: PackedVector3Array) -> void:
+	var head := CylinderMesh.new()
+	head.top_radius = 0.005
+	head.bottom_radius = 0.0055
+	head.height = 0.0024
+	head.radial_segments = 10
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = head
+	batch.instance_count = positions.size()
+	for index in range(positions.size()):
+		batch.set_instance_transform(index, Transform3D(Basis.IDENTITY, positions[index]))
+	var heads := MultiMeshInstance3D.new()
+	heads.multimesh = batch
+	heads.material_override = fastener
+	add_child(heads)
 
 static func lamp_on(groups: Array, values: Dictionary) -> bool:
 	for group in groups:

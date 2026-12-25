@@ -1,6 +1,6 @@
 # DDR Cabinet VR
 
-Version 0.1.1. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+Version 0.1.2. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
 
 ## Start a session
 
@@ -36,6 +36,8 @@ To remap the face buttons, edit the generated `controls.cfg` file in `%APPDATA%\
 ## Cabinet and compatibility
 
 The model uses the dimensions of a classic two-player Konami cabinet. The main unit is 1.210 m wide and 0.730 m deep, with the title assembly at 2.252 m high. Each stage is 0.890 m wide and the model uses a 1.080 m stage depth. Trim, buttons, panel sizes, and decorative artwork are modeled approximations. [Konami cabinet specifications](https://www.manualslib.com/manual/1756526/Konami-Dance-Dance-Revolution.html)
+
+Photos of DDR Extreme and a stage teardown informed the metal finish, panel seams, retention hardware, red rails, and speaker grilles. All meshes, shaders, and graphics in the cabinet are made for this project. [Cabinet reference photos](https://bid.captainsauctionwarehouse.com/lot-details/index/catalog/128/lot/33663/DDR-EXTREME-8TH-MIX-2-PLAYER-KONAMI-ARCADE-GAME-ORIGINAL-JP-CAB-W-MEMORY-SLOTS) · [DDR stage teardown](https://www.ddrfreak.com/library/contributor-article.php?postID=7909984)
 
 The Lua bridge targets the System 573-style controls and was integration-tested on MAME 0.246 with `ddrextrm`. The cabinet maps MAME's marquee, top neon, woofer, side lamps, Start lamps and both sets of pad outputs. The set and its driver determine which lamps are available. For example, this installed Extreme build exposes a single speaker output, so both woofer rings use that signal. Player-one gameplay is implemented. Player-two lamps are visual only.
 
