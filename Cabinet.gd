@@ -1,0 +1,217 @@
+class_name DanceCabinet
+extends Node3D
+
+# Konami two-player service dimensions, metres. Small trim pieces are modeled by eye.
+const WIDTH := 1.210
+const HEIGHT := 2.252
+const DEPTH := 0.730
+const PAD_WIDTH := 0.890
+const STAGE_DEPTH := 1.080
+const STAGE_TOP := 0.150
+const STAGE_Z := 1.035
+const P1_X := -PAD_WIDTH / 2.0
+const LAMPS := {
+	"marquee_left": [["halogen 1"], ["body left high", "body left low"]],
+	"marquee_right": [["halogen 2"], ["body right high", "body right low"]],
+	"neon_top": [["neon top"]],
+	"neon_woofer": [["neon woofer"], ["speaker"]],
+	"left_high": [["body left high"]],
+	"left_low": [["body left low"]],
+	"right_high": [["body right high"]],
+	"right_low": [["body right low"]],
+	"start1": [["lamp0"], ["start lamp"]],
+	"start2": [["lamp1"]]
+}
+
+var show_lamps := {}
+var screen_material: ShaderMaterial
+var screen_texture: ImageTexture
+var status: Label3D
+var buttons := {}
+var steel := material(Color("#7b879d"), 0.68)
+var charcoal := material(Color("#171923"), 0.34)
+var blue := material(Color("#172b47"), 0.28)
+var rubber := material(Color("#202532"), 0.0)
+
+static func material(tint: Color, metal: float = 0.0) -> StandardMaterial3D:
+	var surface := StandardMaterial3D.new()
+	surface.albedo_color = tint
+	surface.metallic = metal
+	surface.roughness = 0.53
+	return surface
+
+func mesh(shape: Mesh, at: Vector3, surface: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = shape
+	node.material_override = surface
+	node.position = at
+	add_child(node)
+	return node
+
+func box(size: Vector3, at: Vector3, surface: Material) -> MeshInstance3D:
+	var shape := BoxMesh.new()
+	shape.size = size
+	return mesh(shape, at, surface)
+
+func label(value: String, at: Vector3, points: int, pixel: float = 0.001) -> Label3D:
+	var node := Label3D.new()
+	node.text = value
+	node.font_size = points
+	node.pixel_size = pixel
+	node.outline_size = 3
+	node.position = at
+	add_child(node)
+	return node
+
+func lamp(id: String, tint: Color) -> StandardMaterial3D:
+	var surface := material(tint.darkened(0.72))
+	surface.emission = tint
+	show_lamps[id] = surface
+	return surface
+
+func tube(from: Vector3, to: Vector3, radius: float, surface: Material) -> void:
+	var shape := CylinderMesh.new()
+	shape.top_radius = radius
+	shape.bottom_radius = radius
+	shape.height = from.distance_to(to)
+	var node := mesh(shape, (from + to) / 2.0, surface)
+	node.quaternion = Quaternion(Vector3.UP, (to - from).normalized())
+
+func control(title: String, action: int, at: Vector3, surface: Material) -> void:
+	box(Vector3(0.095, 0.065, 0.035), at, surface)
+	label(title, at + Vector3(0, 0, 0.021), 25)
+	if action < 0:
+		return
+	var area := Area3D.new()
+	area.collision_layer = 2
+	area.collision_mask = 0
+	area.set_meta("action", action)
+	var shape := CollisionShape3D.new()
+	var volume := BoxShape3D.new()
+	volume.size = Vector3(0.105, 0.079, 0.04)
+	shape.shape = volume
+	area.position = at
+	add_child(area)
+	area.add_child(shape)
+	buttons[action] = area
+
+func build() -> void:
+	box(Vector3(WIDTH, 1.88, DEPTH), Vector3(0, 0.94, -DEPTH / 2.0), charcoal)
+	box(Vector3(1.10, 1.02, 0.048), Vector3(0, 1.32, 0.02), blue)
+	box(Vector3(0.785, 0.613, 0.059), Vector3(0, 1.405, 0.051), rubber)
+	var screen := QuadMesh.new()
+	screen.size = Vector2(0.72, 0.54)
+	screen_material = ShaderMaterial.new()
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D picture : filter_nearest, repeat_disable, source_color;
+uniform bool has_picture = false;
+void fragment() {
+	ALBEDO = has_picture ? texture(picture, UV).bgr : vec3(0.025, 0.039, 0.062);
+}
+"""
+	screen_material.shader = shader
+	mesh(screen, Vector3(0, 1.405, 0.084), screen_material)
+	status = label("Waiting for MAME", Vector3(0, 1.405, 0.087), 32, 0.0015)
+
+	box(Vector3(WIDTH, HEIGHT - 1.88, 0.45), Vector3(0, (HEIGHT + 1.88) / 2, -0.155), blue)
+	for side in [-1, 1]:
+		var name := "left" if side < 0 else "right"
+		var tint := Color("#4cbeff") if side < 0 else Color("#ff527f")
+		box(Vector3(0.55, 0.23, 0.029), Vector3(side * 0.279, 2.061, 0.075), lamp("marquee_" + name, tint))
+		for level in ["high", "low"]:
+			var y := 1.66 if level == "high" else 1.23
+			box(Vector3(0.052, 0.25, 0.032), Vector3(side * 0.536, y, 0.061), lamp(name + "_" + level, tint))
+		var woofer := TorusMesh.new()
+		woofer.inner_radius = 0.132
+		woofer.outer_radius = 0.152
+		var woofer_mat: StandardMaterial3D
+		if show_lamps.has("neon_woofer"):
+			woofer_mat = show_lamps["neon_woofer"]
+		else:
+			woofer_mat = lamp("neon_woofer", Color("#ff566e"))
+		var ring := mesh(woofer, Vector3(side * 0.365, 0.413, 0.060), woofer_mat)
+		ring.rotation.x = PI / 2.0
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.121
+		cone.bottom_radius = 0.121
+		cone.height = 0.043
+		mesh(cone, Vector3(side * 0.365, 0.413, 0.032), rubber).rotation.x = PI / 2.0
+
+	box(Vector3(0.965, 0.025, 0.035), Vector3(0, 2.205, 0.079), lamp("neon_top", Color("#eaffff")))
+	label("DANCE  /  ARCADE", Vector3(0, 2.061, 0.098), 53, 0.00135)
+	box(Vector3(1.095, 0.14, 0.10), Vector3(0, 0.997, 0.051), steel)
+	control("◀", 6, Vector3(-0.43, 1.0, 0.117), blue)
+	control("START", 5, Vector3(-0.306, 1.0, 0.117), lamp("start1", Color("#63f8c1")))
+	control("▶", 7, Vector3(-0.182, 1.0, 0.117), blue)
+	control("P2", -1, Vector3(0.306, 1.0, 0.117), lamp("start2", Color("#ffa8be")))
+	box(Vector3(0.211, 0.363, 0.034), Vector3(0, 0.555, 0.033), steel)
+	control("COIN", 4, Vector3(0, 0.605, 0.066), blue)
+
+	for player in [1, 2]:
+		build_stage(player)
+
+func build_stage(player: int) -> void:
+	var x := P1_X if player == 1 else -P1_X
+	box(Vector3(PAD_WIDTH, STAGE_TOP - 0.018, STAGE_DEPTH),
+		Vector3(x, (STAGE_TOP - 0.018) / 2, STAGE_Z), steel)
+	var grid := 0.277
+	var panels := {
+		Vector2i(0, -1): ["up", "↑", Color("#ff5979")],
+		Vector2i(0, 1): ["down", "↓", Color("#ff5979")],
+		Vector2i(-1, 0): ["left", "←", Color("#50b4fc")],
+		Vector2i(1, 0): ["right", "→", Color("#50b4fc")]
+	}
+	for row in range(-1, 2):
+		for column in range(-1, 2):
+			var key := Vector2i(column, row)
+			var at := Vector3(x + grid * column, STAGE_TOP - 0.009, STAGE_Z + grid * row)
+			var surface := rubber if key != Vector2i(0, 0) else blue
+			if panels.has(key):
+				var panel: Array = panels[key]
+				var id := "foot %dp %s" % [player, panel[0]]
+				surface = lamp(id, panel[2])
+				var arrow := label(panel[1], at + Vector3(0, 0.011, 0), 86, 0.0024)
+				arrow.rotation.x = -PI / 2.0
+			box(Vector3(grid - 0.010, 0.018, grid - 0.010), at, surface)
+	var bar := material(Color("#982a3c"), 0.56)
+	var rear := STAGE_Z + STAGE_DEPTH / 2.0 - 0.050
+	var left := Vector3(x - 0.28, 1.20, rear)
+	var right := Vector3(x + 0.28, 1.20, rear)
+	tube(Vector3(left.x, STAGE_TOP, rear), left, 0.028, bar)
+	tube(Vector3(right.x, STAGE_TOP, rear), right, 0.028, bar)
+	tube(left, right, 0.028, bar)
+
+static func lamp_on(groups: Array, values: Dictionary) -> bool:
+	for group in groups:
+		var present := false
+		for name in group:
+			present = present or values.has(name)
+			if values.get(name, 0) != 0:
+				return true
+		if present:
+			return false
+	return false
+
+func update_lamps(values: Dictionary) -> void:
+	for id in show_lamps:
+		var surface: StandardMaterial3D = show_lamps[id]
+		surface.emission_enabled = lamp_on(LAMPS.get(id, [[id]]), values)
+		surface.emission_energy_multiplier = 1.7
+
+func show_frame(frame: Dictionary) -> void:
+	var picture := Image.create_from_data(frame.width, frame.height, false, Image.FORMAT_RGBA8, frame.pixels)
+	if screen_texture == null or Vector2i(screen_texture.get_size()) != picture.get_size():
+		screen_texture = ImageTexture.create_from_image(picture)
+		screen_material.set_shader_parameter("picture", screen_texture)
+	else:
+		screen_texture.update(picture)
+	screen_material.set_shader_parameter("has_picture", true)
+	status.hide()
+	update_lamps(frame.lamps)
+
+func waiting() -> void:
+	screen_material.set_shader_parameter("has_picture", false)
+	status.show()
+	update_lamps({})

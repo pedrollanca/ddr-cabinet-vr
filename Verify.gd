@@ -1,0 +1,66 @@
+extends SceneTree
+
+const Bridge = preload("res://Bridge.gd")
+const Cabinet = preload("res://Cabinet.gd")
+var failures := 0
+
+func expect(condition: bool, message: String) -> void:
+	if not condition:
+		printerr("FAIL: " + message)
+		failures += 1
+
+func fixture() -> PackedByteArray:
+	var lamps := "foot 1p up\t1\nlamp0\t0".to_utf8_buffer()
+	var bytes := PackedByteArray()
+	bytes.resize(24 + lamps.size() + 8)
+	bytes[0] = 68
+	bytes[1] = 68
+	bytes[2] = 82
+	bytes[3] = 86
+	bytes.encode_u32(4, 27)
+	bytes.encode_u32(8, 2)
+	bytes.encode_u32(12, 1)
+	bytes.encode_u32(16, lamps.size())
+	for index in range(lamps.size()):
+		bytes[20 + index] = lamps[index]
+	bytes[20 + lamps.size() + 2] = 99
+	bytes.encode_u32(bytes.size() - 4, 27)
+	return bytes
+
+func _initialize() -> void:
+	var bytes := fixture()
+	var frame := Bridge.decode(bytes)
+	expect(frame.get("id") == 27, "frame ID")
+	expect(frame.get("lamps", {}).get("foot 1p up") == 1, "named lamp state")
+	expect(frame.get("pixels", PackedByteArray()).size() == 8, "pixel payload length")
+	bytes.encode_u32(bytes.size() - 4, 26)
+	expect(Bridge.decode(bytes).is_empty(), "torn or mixed frame rejected")
+	bytes = fixture()
+	expect(Bridge.decode(bytes.slice(0, bytes.size() - 1)).is_empty(), "partial frame rejected")
+	bytes.encode_u32(8, 4000)
+	expect(Bridge.decode(bytes).is_empty(), "invalid dimensions rejected")
+	expect(Cabinet.lamp_on([["missing"], ["fallback"]], {"fallback": 1}), "registered lamp fallback")
+	expect(not Cabinet.lamp_on([["main"], ["fallback"]], {"main": 0, "fallback": 1}), "registered off suppresses fallback")
+	var cabinet := Cabinet.new()
+	root.add_child(cabinet)
+	cabinet.build()
+	cabinet.show_frame(Bridge.decode(fixture()))
+	expect(cabinet.screen_texture.get_width() == 2, "game frame reaches monitor texture")
+	expect(cabinet.show_lamps["foot 1p up"].emission_enabled, "game frame lights stage")
+	expect(not cabinet.show_lamps["start1"].emission_enabled, "inactive game output stays off")
+	expect(cabinet.buttons.size() == 4, "coin, start and both menu buttons exist")
+	cabinet.waiting()
+	expect(not cabinet.show_lamps["foot 1p up"].emission_enabled, "stale game clears lamps")
+	var bridge := Bridge.new()
+	bridge.folder = ""
+	bridge.set_mask(5)
+	expect(bridge.mask == 5 and bridge.counts[0] == 1 and bridge.counts[2] == 1,
+		"two arrow buttons can be pressed simultaneously")
+	bridge.set_mask(4)
+	expect(bridge.counts[2] == 1, "holding an arrow does not retrigger it")
+	bridge.set_mask(5)
+	expect(bridge.counts[0] == 2, "release and press records a second arrow hit")
+	if failures == 0:
+		print("VR protocol, monitor, lamps and controls passed")
+	cabinet.free()
+	quit(failures)
