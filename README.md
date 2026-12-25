@@ -1,18 +1,20 @@
 # DDR Cabinet VR
 
-Version 0.1.2. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+Version 0.2.0. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
 
 ## Start a session
 
 1. Install or unpack [Godot 4.5.1 for Windows](https://godotengine.org/download/archive/4.5.1-stable/).
 2. Connect your Quest to the Windows PC with [Meta Quest Link](https://developers.meta.com/vr/documentation/unity/unity-link/) and set the active OpenXR runtime to Meta Quest Link. For game audio, select the Quest Link playback device in Windows before starting MAME.
-3. In PowerShell, run the launcher with the Godot executable and your installed game's MAME short name. It defaults to MAME at `D:\DDR MAME 246\mame.exe`. Override that with `-Mame` if needed.
+3. Open `D:\DDR-Cabinet-VR` and double-click **Launch DDR Cabinet VR.cmd**. Pick a mix and select **Launch**. It scans the MAME ROM paths for installed DDR sets, defaulting to `D:\DDR MAME 246\mame.exe`. Browse to a different MAME or Godot executable if needed. If you change MAME, use **Rescan** before launching.
+
+For a direct PowerShell launch with a specific set:
 
 ```powershell
 .\Run-Arcade.ps1 -Godot 'C:\Tools\Godot_v4.5.1-stable_win64.exe' -Game ddrextrm
 ```
 
-The MAME window stays on the PC and plays audio through Windows. Keep it running. If MAME shows a startup prompt, dismiss it in the MAME window. Closing the Godot client stops the MAME process started by the launcher. The launcher uses your installed MAME configuration, game files and existing NVRAM. Runtime logs stay in the ignored `.runtime` directory.
+The MAME window stays on the PC and plays audio through Windows. After the first XR frame, the launcher asks Windows to put MAME in the foreground for audio. If Windows does not grant focus, click MAME once. Desktop mode keeps the normal desktop input behavior. Keep it running. If MAME shows a startup prompt, dismiss it in the MAME window. Closing the Godot client stops the MAME process started by the launcher. The launcher uses your installed MAME configuration, game files and existing NVRAM. Runtime logs stay in the ignored `.runtime` directory.
 
 For a flat-window preview without MAME or a headset, run:
 
@@ -31,7 +33,9 @@ To use the flat-window client with a live game, replace `-Preview` with `-Game d
 | Up | B |
 | Right | A |
 
-To remap the face buttons, edit the generated `controls.cfg` file in `%APPDATA%\Godot\app_userdata\DDR Cabinet VR` and restart. Assign each of `left`, `down`, `up`, and `right` once. Hold two buttons for jumps. Point the right controller at **Coin**, **Start**, **◀** or **▶** and press its index trigger to operate the cabinet. Click the right thumbstick while facing the cabinet to recenter. You start on the player-one pad. The stage's arrows show MAME's lamp states and gameplay uses the controller.
+To remap the face buttons, edit the generated `controls.cfg` file in `%APPDATA%\Godot\app_userdata\DDR Cabinet VR` and restart. Assign each of `left`, `down`, `up`, and `right` once. Hold two buttons for jumps. Point the right controller at **Coin**, **Start**, **◀** or **▶** and press its index trigger to operate the cabinet. Move the left thumbstick up/down to move forward/back, or left/right to shift sideways. Move the right thumbstick up/down to adjust height. Click the left thumbstick to reset the offset. Click the right thumbstick while facing the cabinet to recenter tracking. Your offset is saved on normal close. You start on the player-one pad. The stage's arrows show MAME's lamp states and gameplay uses the controller.
+
+The CRT leans back eight degrees. Rendering defaults to 4× MSAA, with filtered monitor sampling and distance-filtered steel and grille detail. If headset motion stutters, select **2x MSAA** in the launcher or add `-Msaa 2` to a direct PowerShell launch to compare GPU load. If an artifact persists, compare the same movement in the Windows mirror and the headset to help isolate the rendering or Link path.
 
 ## Cabinet and compatibility
 

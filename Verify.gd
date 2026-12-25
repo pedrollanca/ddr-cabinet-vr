@@ -2,6 +2,7 @@ extends SceneTree
 
 const Bridge = preload("res://Bridge.gd")
 const Cabinet = preload("res://Cabinet.gd")
+const Arcade = preload("res://Arcade.gd")
 var failures := 0
 
 func expect(condition: bool, message: String) -> void:
@@ -44,6 +45,12 @@ func _initialize() -> void:
 	var cabinet := Cabinet.new()
 	root.add_child(cabinet)
 	cabinet.build()
+	expect(cabinet.crt_mount.rotation_degrees.x < 0.0, "CRT leans away from the player")
+	expect(cabinet.status.get_parent() == cabinet.crt_mount, "screen status follows the CRT tilt")
+	expect(Arcade.stick_axis(0.12) == 0.0, "thumbstick drift stays in the dead zone")
+	expect(is_equal_approx(Arcade.stick_axis(-1.0), -1.0), "thumbstick preserves movement direction")
+	expect(Arcade.limit_view_offset(Vector3(0.0, 4.0, -3.0)).is_equal_approx(Vector3(0.0, 0.6, -0.52)),
+		"view position cannot slide through the cabinet or above the height limit")
 	cabinet.show_frame(Bridge.decode(fixture()))
 	expect(cabinet.screen_texture.get_width() == 2, "game frame reaches monitor texture")
 	expect(cabinet.show_lamps["foot 1p up"].emission_enabled, "game frame lights stage")

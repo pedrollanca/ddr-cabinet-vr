@@ -10,6 +10,7 @@ const STAGE_DEPTH := 1.080
 const STAGE_TOP := 0.150
 const STAGE_Z := 1.035
 const P1_X := -PAD_WIDTH / 2.0
+const CRT_TILT_DEGREES := -8.0
 const LAMPS := {
 	"marquee_left": [["halogen 1"], ["body left high", "body left low"]],
 	"marquee_right": [["halogen 2"], ["body right high", "body right low"]],
@@ -26,6 +27,7 @@ const LAMPS := {
 var show_lamps := {}
 var lamp_effects := {}
 var halo_shader := preload("res://LampHalo.gdshader")
+var crt_mount: Node3D
 var screen_material: ShaderMaterial
 var screen_texture: ImageTexture
 var status: Label3D
@@ -144,23 +146,31 @@ func build() -> void:
 	box(Vector3(1.18, 0.066, 0.048), Vector3(0, 0.10, 0.009), rubber)
 	box(Vector3(1.097, 0.65, 0.040), Vector3(0, 0.463, 0.010), gasket)
 	box(Vector3(1.08, 0.013, 0.045), Vector3(0, 0.789, 0.031), steel)
-	box(Vector3(0.812, 0.635, 0.057), Vector3(0, 1.405, 0.049), steel)
-	box(Vector3(0.785, 0.613, 0.059), Vector3(0, 1.405, 0.051), rubber)
+	crt_mount = Node3D.new()
+	crt_mount.position = Vector3(0, 1.405, 0.108)
+	add_child(crt_mount)
+	var trim := box(Vector3(0.812, 0.635, 0.057), Vector3(0, 0, -0.033), steel)
+	trim.reparent(crt_mount, false)
+	var bezel := box(Vector3(0.785, 0.613, 0.059), Vector3(0, 0, -0.031), rubber)
+	bezel.reparent(crt_mount, false)
 	var screen := QuadMesh.new()
 	screen.size = Vector2(0.72, 0.54)
 	screen_material = ShaderMaterial.new()
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 render_mode unshaded, cull_disabled;
-uniform sampler2D picture : filter_nearest, repeat_disable, source_color;
+uniform sampler2D picture : filter_linear, repeat_disable, source_color;
 uniform bool has_picture = false;
 void fragment() {
 	ALBEDO = has_picture ? texture(picture, UV).bgr : vec3(0.025, 0.039, 0.062);
 }
 """
 	screen_material.shader = shader
-	mesh(screen, Vector3(0, 1.405, 0.084), screen_material)
-	status = label("Waiting for MAME", Vector3(0, 1.405, 0.087), 32, 0.0015)
+	var glass := mesh(screen, Vector3(0, 0, 0.003), screen_material)
+	glass.reparent(crt_mount, false)
+	status = label("Waiting for MAME", Vector3(0, 0, 0.007), 32, 0.0015)
+	status.reparent(crt_mount, false)
+	crt_mount.rotation_degrees.x = CRT_TILT_DEGREES
 
 	box(Vector3(WIDTH, HEIGHT - 1.88, 0.45), Vector3(0, (HEIGHT + 1.88) / 2, -0.155), blue)
 	for side in [-1, 1]:
@@ -185,7 +195,7 @@ void fragment() {
 		cone.top_radius = 0.121
 		cone.bottom_radius = 0.121
 		cone.height = 0.043
-		mesh(cone, Vector3(side * 0.365, 0.413, 0.032), rubber).rotation.x = PI / 2.0
+		mesh(cone, Vector3(side * 0.365, 0.413, 0.023), rubber).rotation.x = PI / 2.0
 		var grille_face := QuadMesh.new()
 		grille_face.size = Vector2(0.241, 0.241)
 		mesh(grille_face, Vector3(side * 0.365, 0.413, 0.055), grille)

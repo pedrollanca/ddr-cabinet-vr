@@ -2,3 +2,4 @@
 .runtime/
 *.log
 *.zip
+openxr_action_map.tres

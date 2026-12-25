@@ -22,12 +22,17 @@ var window_focused := true
 var trigger_down := false
 var click_down := false
 var stick_down := false
+var reset_view_down := false
+var view_offset := Vector3.ZERO
+var view_saved := Vector3.ZERO
 var ray_action := -1
 var preview_time := -1
 var hover_beam: MeshInstance3D
 
 func _ready() -> void:
 	load_touch_controls()
+	if "--msaa=2" in OS.get_cmdline_user_args():
+		get_viewport().msaa_3d = Viewport.MSAA_2X
 	preview = "--preview" in OS.get_cmdline_user_args()
 	add_child(cabinet)
 	cabinet.build()
@@ -73,7 +78,13 @@ func setup_xr(xr: XRInterface) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.physics_ticks_per_second = 90
 	origin = XROrigin3D.new()
-	origin.position = Vector3(Cabinet.P1_X, Cabinet.STAGE_TOP, Cabinet.STAGE_Z)
+	var view := ConfigFile.new()
+	if view.load("user://view.cfg") == OK:
+		var saved: Variant = view.get_value("position", "offset", Vector3.ZERO)
+		if saved is Vector3 and saved.is_finite():
+			view_offset = limit_view_offset(saved)
+	view_saved = view_offset
+	origin.position = stage_origin() + view_offset
 	add_child(origin)
 	origin.add_child(XRCamera3D.new())
 	left = make_controller("left_hand", Color("#52c8f6"))
@@ -91,6 +102,42 @@ func setup_xr(xr: XRInterface) -> void:
 	xr.connect("session_focussed", func(): xr_focused = true)
 	xr.connect("session_visible", func(): xr_focused = false)
 	xr.connect("session_stopping", func(): xr_focused = false)
+	RenderingServer.frame_post_draw.connect(notify_xr_ready, CONNECT_ONE_SHOT)
+
+func notify_xr_ready() -> void:
+	if bridge.folder.is_empty():
+		return
+	var marker := FileAccess.open(bridge.folder.path_join("xr-ready.txt"), FileAccess.WRITE)
+	if marker != null:
+		marker.store_line("OpenXR viewport ready")
+
+static func stage_origin() -> Vector3:
+	return Vector3(Cabinet.P1_X, Cabinet.STAGE_TOP, Cabinet.STAGE_Z)
+
+static func limit_view_offset(value: Vector3) -> Vector3:
+	return value.clamp(Vector3(-0.55, -0.55, -0.52), Vector3(0.55, 0.60, 1.40))
+
+static func stick_axis(value: float) -> float:
+	const DEAD_ZONE := 0.22
+	return signf(value) * maxf(0.0, (absf(value) - DEAD_ZONE) / (1.0 - DEAD_ZONE))
+
+func move_view(delta: float) -> void:
+	var travel := Vector2.ZERO
+	if left.get_is_active():
+		travel = left.get_vector2(&"primary")
+		var reset := left.is_button_pressed(&"primary_click")
+		if reset and not reset_view_down:
+			view_offset = Vector3.ZERO
+		reset_view_down = reset
+		if reset:
+			travel = Vector2.ZERO
+	else:
+		reset_view_down = false
+	var lift := right.get_vector2(&"primary").y if right.get_is_active() else 0.0
+	var movement := Vector3(stick_axis(travel.x) * 0.45, stick_axis(lift) * 0.36,
+		-stick_axis(travel.y) * 0.55)
+	view_offset = limit_view_offset(view_offset + movement * delta)
+	origin.position = stage_origin() + view_offset
 
 func make_controller(hand: String, tint: Color) -> XRController3D:
 	var controller := XRController3D.new()
@@ -131,9 +178,11 @@ func aimed_action(from: Vector3, direction: Vector3) -> Dictionary:
 	query.collide_with_bodies = false
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var bits := 0
 	if use_xr:
+		if xr_focused:
+			move_view(delta)
 		bits = xr_input()
 	elif window_focused:
 		for index in range(KEYS.size()):
@@ -224,3 +273,8 @@ func draw_preview(now: int) -> void:
 
 func _exit_tree() -> void:
 	bridge.set_mask(0)
+	if use_xr and view_saved != view_offset:
+		var view := ConfigFile.new()
+		view.set_value("position", "offset", view_offset)
+		if view.save("user://view.cfg") != OK:
+			push_warning("Could not save the VR viewing position.")
