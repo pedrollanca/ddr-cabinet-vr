@@ -1,6 +1,6 @@
 # DDR Cabinet VR
 
-Version 0.3.1. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+Version 0.3.2. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
 
 ## Start a session
 
@@ -48,9 +48,9 @@ The CRT leans back eight degrees. Rendering defaults to 4× MSAA, with filtered 
 
 ## Cabinet and compatibility
 
-The original Pulse cabinet graphics include a printed marquee, control strip, side graphics, coin label, and stage trim. MAME separately backlights the two sides of the marquee. The speaker halos follow the ring shape, and the pad lamps use a softer glow.
+The cabinet uses a stepped silhouette, a deep angled CRT surround, amber and pink marquee lamps separated by compact speaker housings, a wider twin-woofer base, and curved handrails. The model proportions and hardware layout follow a supplied reference photo. The original Pulse cabinet graphics include a printed marquee, control strip, side graphics, coin label, and stage trim. MAME separately backlights the two sides of the marquee. The speaker halos follow the ring shape, and the pad lamps use a softer glow.
 
-The model uses the dimensions of a classic two-player Konami cabinet. The main unit is 1.210 m wide and 0.730 m deep, with the title assembly at 2.252 m high. Each stage is 0.890 m wide and the model uses a 1.080 m stage depth. Trim, buttons, panel sizes, and decorative artwork are modeled approximations. [Konami cabinet specifications](https://www.manualslib.com/manual/1756526/Konami-Dance-Dance-Revolution.html)
+The model uses the dimensions of a classic two-player Konami cabinet. The main unit is 1.210 m wide and 0.730 m deep, with the title assembly at 2.252 m high. Each stage is 0.890 m wide and the model uses a 1.080 m stage depth. The platform deck sits 174 mm above the room floor in this build. Trim, buttons, panel sizes, and decorative artwork are modeled approximations. [Konami cabinet specifications](https://www.manualslib.com/manual/1756526/Konami-Dance-Dance-Revolution.html)
 
 Photos of DDR Extreme and a stage teardown informed the metal finish, panel seams, retention hardware, red rails, and speaker grilles. All meshes, shaders, and graphics in the cabinet are made for this project. [Cabinet reference photos](https://bid.captainsauctionwarehouse.com/lot-details/index/catalog/128/lot/33663/DDR-EXTREME-8TH-MIX-2-PLAYER-KONAMI-ARCADE-GAME-ORIGINAL-JP-CAB-W-MEMORY-SLOTS) · [DDR stage teardown](https://www.ddrfreak.com/library/contributor-article.php?postID=7909984)
 

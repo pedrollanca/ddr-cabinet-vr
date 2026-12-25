@@ -7,10 +7,13 @@ const HEIGHT := 2.252
 const DEPTH := 0.730
 const PAD_WIDTH := 0.890
 const STAGE_DEPTH := 1.080
-const STAGE_TOP := 0.150
+const STAGE_TOP := 0.174
 const STAGE_Z := 1.035
 const P1_X := -PAD_WIDTH / 2.0
 const CRT_TILT_DEGREES := -8.0
+const CRT_HOUSING_WIDTH := 0.806
+const CRT_VISIBLE_SIZE := Vector2(0.602, 0.4515)
+const MARQUEE_WIDTH := 0.701
 const LAMPS := {
 	"marquee_left": [["halogen 1"], ["body left high", "body left low"]],
 	"marquee_right": [["halogen 2"], ["body right high", "body right low"]],
@@ -162,22 +165,94 @@ func control(title: String, action: int, at: Vector3, surface: Material) -> void
 	buttons[action] = area
 
 func build() -> void:
-	box(Vector3(WIDTH, 1.88, DEPTH), Vector3(0, 0.94, -DEPTH / 2.0), charcoal)
-	box(Vector3(1.12, 1.02, 0.048), Vector3(0, 1.32, 0.02), blue)
+	build_base()
+	build_crt()
+	build_marquee()
+	for player in [1, 2]:
+		build_stage(player)
+
+func build_base() -> void:
+	box(Vector3(WIDTH, 0.75, DEPTH), Vector3(0, 0.405, -DEPTH * 0.5), charcoal)
+	box(Vector3(WIDTH - 0.035, 0.057, DEPTH - 0.025), Vector3(0, 0.029, -0.36), gasket)
 	for side in [-1, 1]:
-		box(Vector3(0.027, 1.47, 0.065), Vector3(side * 0.582, 1.15, 0.008), steel)
-	box(Vector3(1.18, 0.066, 0.048), Vector3(0, 0.10, 0.009), rubber)
-	box(Vector3(1.097, 0.65, 0.040), Vector3(0, 0.463, 0.010), gasket)
-	box(Vector3(1.08, 0.013, 0.045), Vector3(0, 0.789, 0.031), steel)
+		var x: float = side * 0.395
+		box(Vector3(0.407, 0.647, 0.070), Vector3(x, 0.415, 0.009), gasket)
+		box(Vector3(0.386, 0.594, 0.043), Vector3(x, 0.416, 0.041), steel)
+		box(Vector3(0.363, 0.551, 0.012), Vector3(x, 0.426, 0.066), blue)
+		box(Vector3(0.410, 0.029, 0.082), Vector3(x, 0.721, 0.021), steel)
+		print_decal("SideStripe", Vector2(0.57, 0.61),
+			Vector3(side * (WIDTH * 0.5 + 0.0015), 0.403, -0.365), side * PI * 0.5)
+		build_woofer(x)
+		speaker_disc(Vector3(x, 0.627, 0.077), 0.061)
+	box(Vector3(0.368, 0.753, 0.074), Vector3(0, 0.427, 0.039), charcoal)
+	box(Vector3(0.275, 0.365, 0.034), Vector3(0, 0.555, 0.076), steel)
+	box(Vector3(0.247, 0.339, 0.028), Vector3(0, 0.555, 0.090), gasket)
+	box(Vector3(0.247, 0.181, 0.019), Vector3(0, 0.248, 0.087), gasket)
+	box(Vector3(0.017, 0.017, 0.012), Vector3(0.089, 0.240, 0.098), steel)
+	box(Vector3(0.076, 0.010, 0.018), Vector3(0, 0.525, 0.103), steel)
+	box(Vector3(0.053, 0.004, 0.015), Vector3(0, 0.525, 0.108), rubber)
+	box(Vector3(0.067, 0.046, 0.019), Vector3(0, 0.473, 0.103), charcoal)
+	print_decal("CoinNotice", Vector2(0.116, 0.062), Vector3(0, 0.682, 0.105))
+	control("COIN", 4, Vector3(0, 0.604, 0.107), material(Color("#9d452a")))
+
+func build_woofer(x: float) -> void:
+	var center := Vector3(x, 0.369, 0.083)
+	speaker_disc(center, 0.313)
+	var woofer := TorusMesh.new()
+	woofer.inner_radius = 0.153
+	woofer.outer_radius = 0.177
+	var diffuser: StandardMaterial3D = show_lamps.get("neon_woofer")
+	if diffuser == null:
+		diffuser = lamp("neon_woofer", Color("#ff596c"))
+	var ring := mesh(woofer, center + Vector3.BACK * 0.018, diffuser)
+	ring.rotation.x = PI * 0.5
+	add_lamp_effect("neon_woofer", ring.position + Vector3.BACK * 0.017,
+		Vector2(0.354, 0.354), false, true)
+
+func speaker_disc(center: Vector3, diameter: float) -> void:
+	var cup := CylinderMesh.new()
+	cup.top_radius = diameter * 0.55
+	cup.bottom_radius = cup.top_radius
+	cup.height = 0.023
+	mesh(cup, center, gasket).rotation.x = PI * 0.5
+	var perforations := QuadMesh.new()
+	perforations.size = Vector2.ONE * diameter
+	mesh(perforations, center + Vector3.BACK * 0.013, grille)
+
+func build_crt() -> void:
+	box(Vector3(CRT_HOUSING_WIDTH, 0.866, DEPTH - 0.09), Vector3(0, 1.237, -0.302), charcoal)
+	box(Vector3(0.731, 0.038, 0.54), Vector3(0, 1.665, -0.308), steel)
 	crt_mount = Node3D.new()
-	crt_mount.position = Vector3(0, 1.405, 0.108)
+	crt_mount.position = Vector3(0, 1.342, 0.056)
 	add_child(crt_mount)
-	var trim := box(Vector3(0.812, 0.635, 0.057), Vector3(0, 0, -0.033), steel)
-	trim.reparent(crt_mount, false)
-	var bezel := box(Vector3(0.785, 0.613, 0.059), Vector3(0, 0, -0.031), rubber)
+
+	var shell := box(Vector3(0.758, 0.635, 0.071), Vector3(0, 0, -0.062), gasket)
+	shell.reparent(crt_mount, false)
+	var opening := Vector2(0.741, 0.614)
+	var face := CRT_VISIBLE_SIZE + Vector2(0.010, 0.010)
+	var well := SurfaceTool.new()
+	well.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for edge in range(4):
+		var corners := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]
+		var a: Vector2 = corners[edge]
+		var b: Vector2 = corners[(edge + 1) % 4]
+		var near_a := Vector3(a.x * opening.x * 0.5, a.y * opening.y * 0.5, 0.074)
+		var near_b := Vector3(b.x * opening.x * 0.5, b.y * opening.y * 0.5, 0.074)
+		var far_a := Vector3(a.x * face.x * 0.5, a.y * face.y * 0.5, -0.018)
+		var far_b := Vector3(b.x * face.x * 0.5, b.y * face.y * 0.5, -0.018)
+		for vertex in [near_a, near_b, far_b, near_a, far_b, far_a]:
+			well.add_vertex(vertex)
+	well.generate_normals()
+	var bezel := mesh(well.commit(), Vector3.ZERO, rubber)
 	bezel.reparent(crt_mount, false)
+	for side in [-1, 1]:
+		var horizontal := box(Vector3(0.776, 0.017, 0.027), Vector3(0, side * 0.315, 0.073), steel)
+		horizontal.reparent(crt_mount, false)
+		var vertical := box(Vector3(0.017, 0.615, 0.027), Vector3(side * 0.379, 0, 0.073), steel)
+		vertical.reparent(crt_mount, false)
+
 	var screen := QuadMesh.new()
-	screen.size = Vector2(0.72, 0.54)
+	screen.size = CRT_VISIBLE_SIZE
 	screen_material = ShaderMaterial.new()
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
@@ -185,81 +260,83 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D picture : filter_linear, repeat_disable, source_color;
 uniform bool has_picture = false;
 void fragment() {
-	ALBEDO = has_picture ? texture(picture, UV).bgr : vec3(0.025, 0.039, 0.062);
+	vec2 corner = max(abs(UV - vec2(0.5)) - vec2(0.477, 0.469), vec2(0.0));
+	if (length(corner) > 0.025) { discard; }
+	ALBEDO = has_picture ? texture(picture, UV).bgr : vec3(0.020, 0.031, 0.048);
 }
 """
 	screen_material.shader = shader
-	var glass := mesh(screen, Vector3(0, 0, 0.003), screen_material)
+	var glass := mesh(screen, Vector3(0, 0, -0.017), screen_material)
+	glass.name = "CRT glass"
 	glass.reparent(crt_mount, false)
-	status = label("Waiting for MAME", Vector3(0, 0, 0.007), 32, 0.0015)
+	status = label("Waiting for MAME", Vector3(0, 0, -0.012), 32, 0.0015)
 	status.reparent(crt_mount, false)
 	crt_mount.rotation_degrees.x = CRT_TILT_DEGREES
 
-	box(Vector3(WIDTH, HEIGHT - 1.88, 0.45), Vector3(0, (HEIGHT + 1.88) / 2, -0.155), blue)
+	box(Vector3(0.782, 0.124, 0.187), Vector3(0, 0.970, 0.064), charcoal)
+	print_decal("ControlStrip", Vector2(0.771, 0.106), Vector3(0, 0.967, 0.159))
+	control("◀", 6, Vector3(-0.322, 0.970, 0.172), blue)
+	control("START", 5, Vector3(-0.211, 0.970, 0.172), lamp("start1", Color("#63f8c1")))
+	add_lamp_effect("start1", Vector3(-0.211, 0.970, 0.192), Vector2(0.095, 0.065))
+	control("▶", 7, Vector3(-0.100, 0.970, 0.172), blue)
+	control("P2", -1, Vector3(0.211, 0.970, 0.172), lamp("start2", Color("#ffa8be")))
+	add_lamp_effect("start2", Vector3(0.211, 0.970, 0.192), Vector2(0.095, 0.065))
+	label("RHYTHM SYSTEM", Vector3(0, 0.866, 0.052), 25, 0.0009)
+
+func build_marquee() -> void:
+	const CENTER := 1.997
+	var tower_grille := finish(preload("res://SpeakerGrille.gdshader"))
+	tower_grille.set_shader_parameter("round_face", false)
+	tower_grille.set_shader_parameter("perforations", Vector2(32, 15))
+	tower_grille.set_shader_parameter("finish_value", 0.32)
+	box(Vector3(0.312, 0.125, 0.218), Vector3(0, 1.706, -0.070), gasket)
+	box(Vector3(MARQUEE_WIDTH + 0.025, HEIGHT - 1.739, 0.207),
+		Vector3(0, (HEIGHT + 1.739) * 0.5, -0.082), charcoal)
 	for side in [-1, 1]:
 		var name := "left" if side < 0 else "right"
 		var tint := Color("#4cbeff") if side < 0 else Color("#ff527f")
-		print_decal("SideStripe", Vector2(0.57, 1.46),
-			Vector3(side * (WIDTH * 0.5 + 0.0015), 0.99, -0.365), side * PI * 0.5)
-		lamp_box("marquee_" + name, tint, Vector3(0.55, 0.23, 0.029), Vector3(side * 0.279, 2.061, 0.075))
-		for level in ["high", "low"]:
-			var y := 1.66 if level == "high" else 1.23
-			lamp_box(name + "_" + level, tint, Vector3(0.052, 0.25, 0.032), Vector3(side * 0.536, y, 0.061))
-		var woofer := TorusMesh.new()
-		woofer.inner_radius = 0.132
-		woofer.outer_radius = 0.152
-		var woofer_mat: StandardMaterial3D
-		if show_lamps.has("neon_woofer"):
-			woofer_mat = show_lamps["neon_woofer"]
-		else:
-			woofer_mat = lamp("neon_woofer", Color("#ff566e"))
-		var ring := mesh(woofer, Vector3(side * 0.365, 0.413, 0.060), woofer_mat)
-		ring.rotation.x = PI / 2.0
-		add_lamp_effect("neon_woofer", ring.position + Vector3.BACK * 0.015, Vector2(0.31, 0.31), false, true)
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.121
-		cone.bottom_radius = 0.121
-		cone.height = 0.043
-		mesh(cone, Vector3(side * 0.365, 0.413, 0.023), rubber).rotation.x = PI / 2.0
-		var grille_face := QuadMesh.new()
-		grille_face.size = Vector2(0.241, 0.241)
-		mesh(grille_face, Vector3(side * 0.365, 0.413, 0.055), grille)
+		var tower_x: float = side * 0.447
+		lamp_box("marquee_" + name, tint, Vector3(MARQUEE_WIDTH * 0.5, 0.482, 0.016),
+			Vector3(side * (MARQUEE_WIDTH * 0.25), CENTER, 0.035))
+		box(Vector3(0.167, 0.365, 0.098), Vector3(tower_x, CENTER, -0.038), charcoal)
+		tower_lens(name + "_high", Vector3(tower_x, CENTER + 0.133, 0.042), Color("#ffd185"))
+		tower_lens(name + "_low", Vector3(tower_x, CENTER - 0.133, 0.042), Color("#ff4776"))
+		var speaker_case := box(Vector3(0.176, 0.095, 0.096),
+			Vector3(tower_x, CENTER, 0.021), gasket)
+		speaker_case.name = "Marquee speaker " + name
+		var speaker_face := QuadMesh.new()
+		speaker_face.size = Vector2(0.155, 0.072)
+		mesh(speaker_face, Vector3(tower_x, CENTER, 0.071), tower_grille)
+	lamp_box("neon_top", Color("#d4ecff"), Vector3(0.524, 0.022, 0.020), Vector3(0, 1.731, 0.045))
+	marquee_material = print_decal("Marquee", Vector2(MARQUEE_WIDTH, 0.484), Vector3(0, CENTER, 0.046))
 
-	lamp_box("neon_top", Color("#d4ecff"), Vector3(0.965, 0.042, 0.035), Vector3(0, 2.205, 0.079))
-	marquee_material = print_decal("Marquee", Vector2(1.108, 0.232), Vector3(0, 2.061, 0.091))
-	label("RHYTHM SYSTEM", Vector3(0, 1.910, 0.084), 21, 0.00080)
-	box(Vector3(1.095, 0.14, 0.10), Vector3(0, 0.997, 0.051), steel)
-	print_decal("ControlStrip", Vector2(1.071, 0.129), Vector3(0, 0.997, 0.102))
-	control("◀", 6, Vector3(-0.43, 1.0, 0.117), blue)
-	control("START", 5, Vector3(-0.306, 1.0, 0.117), lamp("start1", Color("#63f8c1")))
-	add_lamp_effect("start1", Vector3(-0.306, 1.0, 0.137), Vector2(0.095, 0.065))
-	control("▶", 7, Vector3(-0.182, 1.0, 0.117), blue)
-	control("P2", -1, Vector3(0.306, 1.0, 0.117), lamp("start2", Color("#ffa8be")))
-	add_lamp_effect("start2", Vector3(0.306, 1.0, 0.137), Vector2(0.095, 0.065))
-	box(Vector3(0.224, 0.379, 0.033), Vector3(0, 0.555, 0.029), steel)
-	box(Vector3(0.203, 0.357, 0.028), Vector3(0, 0.555, 0.049), gasket)
-	box(Vector3(0.076, 0.010, 0.018), Vector3(0, 0.491, 0.068), steel)
-	box(Vector3(0.053, 0.004, 0.015), Vector3(0, 0.491, 0.071), rubber)
-	box(Vector3(0.065, 0.046, 0.019), Vector3(0, 0.442, 0.067), charcoal)
-	print_decal("CoinNotice", Vector2(0.116, 0.062), Vector3(0, 0.696, 0.065))
-	control("COIN", 4, Vector3(0, 0.605, 0.080), material(Color("#9d452a")))
-
-	for player in [1, 2]:
-		build_stage(player)
+func tower_lens(id: String, at: Vector3, tint: Color) -> void:
+	box(Vector3(0.119, 0.103, 0.05), at - Vector3.BACK * 0.014, gasket)
+	var lens := SphereMesh.new()
+	lens.radius = 0.043
+	lens.height = 0.086
+	var diffuser := mesh(lens, at, lamp(id, tint))
+	diffuser.scale.z = 0.31
+	add_lamp_effect(id, at + Vector3.BACK * 0.017, Vector2(0.086, 0.086))
 
 func build_stage(player: int) -> void:
 	var x := P1_X if player == 1 else -P1_X
 	box(Vector3(PAD_WIDTH, STAGE_TOP - 0.018, STAGE_DEPTH),
-		Vector3(x, (STAGE_TOP - 0.018) / 2, STAGE_Z), steel)
+		Vector3(x, (STAGE_TOP - 0.018) / 2 + 0.006, STAGE_Z), charcoal)
+	box(Vector3(PAD_WIDTH - 0.035, 0.018, STAGE_DEPTH - 0.048),
+		Vector3(x, 0.010, STAGE_Z), gasket)
+	for side in [-1, 1]:
+		box(Vector3(0.014, 0.096, STAGE_DEPTH - 0.034),
+			Vector3(x + side * (PAD_WIDTH * 0.5 - 0.012), 0.076, STAGE_Z), steel)
 	box(Vector3(PAD_WIDTH - 0.006, 0.016, STAGE_DEPTH - 0.006),
 		Vector3(x, STAGE_TOP - 0.021, STAGE_Z), gasket)
 	for edge in [-1, 1]:
-		box(Vector3(PAD_WIDTH - 0.008, 0.047, 0.011),
-			Vector3(x, 0.103, STAGE_Z + (STAGE_DEPTH / 2.0) * edge), steel)
+		box(Vector3(PAD_WIDTH - 0.008, 0.105, 0.011),
+			Vector3(x, 0.082, STAGE_Z + (STAGE_DEPTH / 2.0) * edge), steel)
 		box(Vector3(PAD_WIDTH - 0.008, 0.009, 0.112),
 			Vector3(x, STAGE_TOP - 0.006, STAGE_Z + 0.474 * edge), steel)
-	print_decal("StageStrip", Vector2(0.84, 0.041), Vector3(x, 0.103, STAGE_Z + STAGE_DEPTH * 0.5 + 0.007))
-	label("PLAYER %d" % player, Vector3(x, 0.104, STAGE_Z + STAGE_DEPTH * 0.5 + 0.008), 20, 0.00083)
+	print_decal("StageStrip", Vector2(0.76, 0.076), Vector3(x, 0.085, STAGE_Z + STAGE_DEPTH * 0.5 + 0.007))
+	label("PLAYER %d" % player, Vector3(x, 0.085, STAGE_Z + STAGE_DEPTH * 0.5 + 0.008), 20, 0.00083)
 	var grid := 0.277
 	var screw_positions := PackedVector3Array()
 	var panels := {
@@ -288,16 +365,57 @@ func build_stage(player: int) -> void:
 						box(Vector3(0.036, 0.003, 0.036), corner, steel)
 					screw_positions.append(corner + Vector3.UP * 0.002)
 	add_stage_screws(screw_positions)
-	var bar := material(Color("#982a3c"), 0.56)
-	var rear := STAGE_Z + STAGE_DEPTH / 2.0 - 0.050
-	var left := Vector3(x - 0.28, 1.20, rear)
-	var right := Vector3(x + 0.28, 1.20, rear)
-	for mount in [left, right]:
-		box(Vector3(0.106, 0.018, 0.089), Vector3(mount.x, STAGE_TOP, rear - 0.017), steel)
-		tube(Vector3(mount.x, STAGE_TOP, rear), Vector3(mount.x, STAGE_TOP + 0.060, rear), 0.037, gasket)
-	tube(Vector3(left.x, STAGE_TOP, rear), left, 0.028, bar)
-	tube(Vector3(right.x, STAGE_TOP, rear), right, 0.028, bar)
-	tube(left, right, 0.028, bar)
+	build_handrail(x, player)
+
+func build_handrail(x: float, player: int) -> void:
+	var rear := STAGE_Z + STAGE_DEPTH * 0.5 - 0.083
+	var half_width := 0.298
+	var bend := 0.166
+	var top := STAGE_TOP + 1.040
+	var shoulder := top - bend
+	var points := PackedVector2Array([
+		Vector2(-half_width, STAGE_TOP + 0.022),
+		Vector2(-half_width, STAGE_TOP + 0.75),
+	])
+	for step in range(9):
+		var angle := PI - PI * 0.5 * step / 8.0
+		points.append(Vector2(-half_width + bend + bend * cos(angle), shoulder + bend * sin(angle)))
+	for step in range(9):
+		var angle := PI * 0.5 - PI * 0.5 * step / 8.0
+		points.append(Vector2(half_width - bend + bend * cos(angle), shoulder + bend * sin(angle)))
+	points.append(Vector2(half_width, STAGE_TOP + 0.75))
+	points.append(Vector2(half_width, STAGE_TOP + 0.022))
+
+	var finish := material(Color.WHITE, 0.34)
+	finish.vertex_color_use_as_albedo = true
+	finish.roughness = 0.37
+	var grip := Color("#344d8d") if player == 1 else Color("#c24c72")
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SEGMENTS := 14
+	for i in range(points.size()):
+		var tangent := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
+		var cross_section := Vector2(-tangent.y, tangent.x)
+		for j in range(SEGMENTS):
+			var angle := TAU * j / SEGMENTS
+			var normal := Vector3(cross_section.x * cos(angle), cross_section.y * cos(angle), sin(angle))
+			surface.set_normal(normal)
+			surface.set_color(Color("#151725").lerp(grip,
+				smoothstep(STAGE_TOP + 0.75, STAGE_TOP + 0.86, points[i].y)))
+			surface.add_vertex(Vector3(points[i].x, points[i].y, 0) + normal * 0.0285)
+	for i in range(points.size() - 1):
+		for j in range(SEGMENTS):
+			var a := i * SEGMENTS + j
+			var b := i * SEGMENTS + (j + 1) % SEGMENTS
+			for index in [a, a + SEGMENTS, b, b, a + SEGMENTS, b + SEGMENTS]:
+				surface.add_index(index)
+	var rail := mesh(surface.commit(), Vector3(x, 0, rear), finish)
+	rail.name = "Rounded handrail %d" % player
+	for side in [-1, 1]:
+		var mount_x: float = x + side * half_width
+		box(Vector3(0.109, 0.019, 0.128), Vector3(mount_x, STAGE_TOP - 0.001, rear), steel)
+		tube(Vector3(mount_x, STAGE_TOP + 0.004, rear),
+			Vector3(mount_x, STAGE_TOP + 0.061, rear), 0.041, gasket)
 
 func add_stage_screws(positions: PackedVector3Array) -> void:
 	var head := CylinderMesh.new()

@@ -48,6 +48,13 @@ func _initialize() -> void:
 	cabinet.build()
 	expect(cabinet.crt_mount.rotation_degrees.x < 0.0, "CRT leans away from the player")
 	expect(cabinet.status.get_parent() == cabinet.crt_mount, "screen status follows the CRT tilt")
+	expect(cabinet.crt_mount.get_node("CRT glass").position.z < 0.0, "CRT glass is recessed")
+	expect(cabinet.has_node("Marquee speaker left") and cabinet.has_node("Marquee speaker right"),
+		"both marquee towers include a speaker")
+	expect(cabinet.has_node("Rounded handrail 1") and cabinet.has_node("Rounded handrail 2"),
+		"both players have rounded handrails")
+	expect(cabinet.show_lamps["left_high"].emission.g > cabinet.show_lamps["left_low"].emission.g,
+		"upper and lower lenses use different tints")
 	expect(Arcade.stick_axis(0.12) == 0.0, "thumbstick drift stays in the dead zone")
 	expect(is_equal_approx(Arcade.stick_axis(-1.0), -1.0), "thumbstick preserves movement direction")
 	expect(Arcade.limit_view_offset(Vector3(0.0, 4.0, -3.0)).is_equal_approx(Vector3(0.0, 0.6, -0.52)),
