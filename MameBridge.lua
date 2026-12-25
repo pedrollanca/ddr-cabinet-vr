@@ -37,26 +37,35 @@ local sequence, next_id, output_names = 0, 12345, {}
 local frame_paths = {session .. "/frame0.bin", session .. "/frame1.bin"}
 local input_path = session .. "/input.txt"
 
-local function apply_input()
+local function read_input()
     local file = io.open(input_path, "rb")
-    if file then
-        local message = file:read("*a")
-        file:close()
-        local id, mask, counts, closing = message:match("^(%d+) (%d+) ([%d ]+)\n(%d+)\n$")
-        if id and id == closing and tonumber(id) > last_input then
-            local values = {}
-            for value in counts:gmatch("%d+") do values[#values + 1] = tonumber(value) end
-            if #values == #actions then
-                last_input, held, last_seen = tonumber(id), tonumber(mask), sequence
-                for index, value in ipairs(values) do
-                    if value > (counters[index] or 0) then
-                        pulse_until[index] = sequence + 3
-                    end
-                    counters[index] = value
-                end
-            end
-        end
+    if not file then return end
+    local message = file:read(513) or ""
+    file:close()
+    if #message > 512 then return end
+    local opening, mask_text, counts, closing = message:match("^(%d+) (%d+) ([%d ]+)\n(%d+)\n$")
+    if not opening or opening ~= closing then return end
+    local id, mask = tonumber(opening), tonumber(mask_text)
+    if math.type(id) ~= "integer" or id <= last_input or
+        math.type(mask) ~= "integer" or mask < 0 or mask >= (1 << #actions) then return end
+    local values = {}
+    for text in counts:gmatch("%d+") do
+        local value = tonumber(text)
+        if math.type(value) ~= "integer" or value < 0 then return end
+        values[#values + 1] = value
     end
+    if #values ~= #actions then return end
+    last_input, held, last_seen = id, mask, sequence
+    for index, value in ipairs(values) do
+        if value > (counters[index] or 0) then
+            pulse_until[index] = sequence + 3
+        end
+        counters[index] = value
+    end
+end
+
+local function apply_input()
+    read_input()
     for index, action in ipairs(actions) do
         local field = input_fields[action]
         local pressed = sequence - last_seen < 15 and

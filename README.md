@@ -1,12 +1,14 @@
 # DDR Cabinet VR
 
-Version 0.3.2. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+Version 1.0.0. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+
+[Download the Windows ZIP](https://github.com/pedrollanca/ddr-cabinet-vr/releases/latest) · [Changelog](CHANGELOG.md) · [Checks](https://github.com/pedrollanca/ddr-cabinet-vr/actions)
 
 ## Start a session
 
 1. Install or unpack [Godot 4.5.1 for Windows](https://godotengine.org/download/archive/4.5.1-stable/).
 2. Connect your Quest to the Windows PC with [Meta Quest Link](https://developers.meta.com/vr/documentation/unity/unity-link/) and set the active OpenXR runtime to Meta Quest Link. For game audio, select the Quest Link playback device in Windows before starting MAME.
-3. Open `D:\DDR-Cabinet-VR` and double-click **Launch DDR Cabinet VR.cmd**. Pick a mix, choose a **Room**, and select **Launch**. It scans the MAME ROM paths for installed DDR sets, defaulting to `D:\DDR MAME 246\mame.exe`. Browse to a different MAME or Godot executable if needed. If you change MAME, use **Rescan** before launching.
+3. Extract the release ZIP, open the project folder, and double-click **Launch DDR Cabinet VR.cmd**. Pick a mix, choose a **Room**, and select **Launch**. It scans your configured MAME ROM paths for DDR sets. If you have the original development setup it defaults to `D:\DDR MAME 246\mame.exe`. Browse to a different MAME or Godot executable if needed. If you change MAME, use **Rescan** before launching.
 
 For a direct PowerShell launch with a specific set:
 
