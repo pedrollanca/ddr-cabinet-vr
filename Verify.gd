@@ -83,6 +83,14 @@ func _initialize() -> void:
 	expect(bridge.counts[2] == 1, "holding an arrow does not retrigger it")
 	bridge.set_mask(5)
 	expect(bridge.counts[0] == 2, "release and press records a second arrow hit")
+	expect(Arcade.desktop_direction(Vector2(0, -1), 0.0).is_equal_approx(Vector3.FORWARD),
+		"desktop up arrow walks forward")
+	expect(Arcade.desktop_direction(Vector2(0, -1), PI * 0.5).is_equal_approx(Vector3.LEFT),
+		"desktop movement follows mouse yaw")
+	expect(is_equal_approx(Arcade.desktop_direction(Vector2(1, -1), 0.0).length(), 1.0),
+		"desktop diagonal movement stays at walking speed")
+	expect(KEY_LEFT not in Arcade.DESKTOP_GAME_KEYS and KEY_A in Arcade.DESKTOP_GAME_KEYS,
+		"desktop movement arrows do not trigger MAME steps")
 	expect(Room.selection(PackedStringArray(["--room=bedroom"])) == "bedroom", "launcher room option is read")
 	expect(Room.selection(PackedStringArray(["--room=unknown"])) == "empty", "unknown rooms fall back to empty")
 	for room_name in Room.OPTIONS:

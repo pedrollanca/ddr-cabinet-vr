@@ -1,6 +1,6 @@
 # DDR Cabinet VR
 
-Version 0.3.0. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+Version 0.3.1. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
 
 ## Start a session
 
@@ -22,7 +22,7 @@ For a flat-window preview without MAME or a headset, run:
 .\Run-Arcade.ps1 -Godot 'C:\Tools\Godot_v4.5.1-stable_win64.exe' -Desktop -Preview
 ```
 
-To use the flat-window client with a live game, replace `-Preview` with `-Game ddrextrm`. The desktop controls are arrow keys, 5 to add a coin, Enter to start, and Q/E for the cabinet's song selection buttons. You can also click the cabinet controls with the mouse.
+To use the flat-window client with a live game, replace `-Preview` with `-Game ddrextrm`. In desktop mode, use the arrow keys to walk and hold the right mouse button to look around. Release it or press Escape to free the cursor. Left-click operates the cabinet buttons. For DDR gameplay, A/S/W/D map to left/down/up/right, 5 adds a coin, Enter starts, and Q/E select songs.
 
 ## Rooms
 

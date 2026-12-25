@@ -5,7 +5,9 @@ const Cabinet = preload("res://Cabinet.gd")
 const Room = preload("res://Room.gd")
 const DEFAULT_TOUCH := ["left", "down", "up", "right"]
 const TOUCH_BUTTONS := ["X", "Y", "B", "A"]
-const KEYS := [KEY_LEFT, KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_5, KEY_ENTER, KEY_Q, KEY_E]
+const DESKTOP_GAME_KEYS := [KEY_A, KEY_S, KEY_W, KEY_D, KEY_5, KEY_ENTER, KEY_Q, KEY_E]
+const WALK_SPEED := 2.0
+const LOOK_SENSITIVITY := 0.0024
 
 var touch_bits: Array[int] = [1, 2, 4, 8]
 var bridge := Bridge.new()
@@ -15,6 +17,7 @@ var last_frame := 0
 var last_frame_time := 0
 var origin: XROrigin3D
 var desktop_camera: Camera3D
+var desktop_looking := false
 var left: XRController3D
 var right: XRController3D
 var use_xr := false
@@ -53,7 +56,41 @@ func _ready() -> void:
 		if "--xr-mode" in OS.get_cmdline_args() and "on" in OS.get_cmdline_args():
 			push_warning("OpenXR did not initialize. Check the active Quest Link runtime.")
 	get_window().focus_entered.connect(func(): window_focused = true)
-	get_window().focus_exited.connect(func(): window_focused = false)
+	get_window().focus_exited.connect(func():
+		window_focused = false
+		stop_desktop_look())
+
+func stop_desktop_look() -> void:
+	if desktop_looking:
+		desktop_looking = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _input(event: InputEvent) -> void:
+	if use_xr or desktop_camera == null or not window_focused:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			desktop_looking = true
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:
+			stop_desktop_look()
+	elif event is InputEventMouseMotion and desktop_looking:
+		desktop_camera.rotation.y -= event.screen_relative.x * LOOK_SENSITIVITY
+		desktop_camera.rotation.x = clampf(
+			desktop_camera.rotation.x - event.screen_relative.y * LOOK_SENSITIVITY,
+			-deg_to_rad(87.0), deg_to_rad(87.0))
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		stop_desktop_look()
+
+static func desktop_direction(keys: Vector2, yaw: float) -> Vector3:
+	var direction := Vector3(keys.x, 0, keys.y)
+	return direction.limit_length().rotated(Vector3.UP, yaw)
+
+func walk_desktop(delta: float) -> void:
+	var sideways := int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT))
+	var forward := int(Input.is_physical_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_UP))
+	var travel := desktop_direction(Vector2(sideways, forward), desktop_camera.rotation.y)
+	desktop_camera.position += travel * WALK_SPEED * delta
 
 func load_touch_controls() -> void:
 	var config := ConfigFile.new()
@@ -169,12 +206,14 @@ func _physics_process(delta: float) -> void:
 			move_view(delta)
 		bits = xr_input()
 	elif window_focused:
-		for index in range(KEYS.size()):
-			if Input.is_physical_key_pressed(KEYS[index]):
+		for index in range(DESKTOP_GAME_KEYS.size()):
+			if Input.is_physical_key_pressed(DESKTOP_GAME_KEYS[index]):
 				bits |= 1 << index
 		var pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		if pressed and not click_down:
 			var mouse := get_viewport().get_mouse_position()
+			if desktop_looking:
+				mouse = get_viewport().get_visible_rect().get_center()
 			var hit := aimed_action(desktop_camera.project_ray_origin(mouse), desktop_camera.project_ray_normal(mouse))
 			ray_action = -1 if hit.is_empty() else int(hit.collider.get_meta("action"))
 		if not pressed:
@@ -227,7 +266,9 @@ func xr_input() -> int:
 	stick_down = stick
 	return bits
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not use_xr and window_focused:
+		walk_desktop(delta)
 	var now := Time.get_ticks_msec()
 	if preview:
 		draw_preview(now)
@@ -256,6 +297,7 @@ func draw_preview(now: int) -> void:
 	cabinet.update_lamps(lamps)
 
 func _exit_tree() -> void:
+	stop_desktop_look()
 	bridge.set_mask(0)
 	if use_xr and view_saved != view_offset:
 		var view := ConfigFile.new()
