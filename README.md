@@ -1,12 +1,12 @@
 # DDR Cabinet VR
 
-Version 0.2.1. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+Version 0.3.0. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
 
 ## Start a session
 
 1. Install or unpack [Godot 4.5.1 for Windows](https://godotengine.org/download/archive/4.5.1-stable/).
 2. Connect your Quest to the Windows PC with [Meta Quest Link](https://developers.meta.com/vr/documentation/unity/unity-link/) and set the active OpenXR runtime to Meta Quest Link. For game audio, select the Quest Link playback device in Windows before starting MAME.
-3. Open `D:\DDR-Cabinet-VR` and double-click **Launch DDR Cabinet VR.cmd**. Pick a mix and select **Launch**. It scans the MAME ROM paths for installed DDR sets, defaulting to `D:\DDR MAME 246\mame.exe`. Browse to a different MAME or Godot executable if needed. If you change MAME, use **Rescan** before launching.
+3. Open `D:\DDR-Cabinet-VR` and double-click **Launch DDR Cabinet VR.cmd**. Pick a mix, choose a **Room**, and select **Launch**. It scans the MAME ROM paths for installed DDR sets, defaulting to `D:\DDR MAME 246\mame.exe`. Browse to a different MAME or Godot executable if needed. If you change MAME, use **Rescan** before launching.
 
 For a direct PowerShell launch with a specific set:
 
@@ -23,6 +23,15 @@ For a flat-window preview without MAME or a headset, run:
 ```
 
 To use the flat-window client with a live game, replace `-Preview` with `-Game ddrextrm`. The desktop controls are arrow keys, 5 to add a coin, Enter to start, and Q/E for the cabinet's song selection buttons. You can also click the cabinet controls with the mouse.
+
+## Rooms
+
+- **Empty (original)** has the dark floor and the live DDR cabinet.
+- **Gamer bedroom** adds a lit desktop PC, desk and chair, posters, a bed, and a nightstand.
+- **Arcade lounge** has six decorative cabinets with original maze, fighting and space-game screens, and two decorative pinball machines. The DDR cabinet is the playable machine.
+- **Outer space** puts the platform against a sky with stars, planets, and galaxies in all directions.
+
+Add `-Environment empty`, `-Environment bedroom`, `-Environment arcade`, or `-Environment space` to a direct PowerShell launch or desktop preview.
 
 ## Quest controls
 

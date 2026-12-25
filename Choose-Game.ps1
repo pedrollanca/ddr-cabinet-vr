@@ -31,13 +31,13 @@ function Get-InstalledDdrGames {
 }
 
 function Show-DdrLauncher {
-    param([string]$Mame, [string]$Godot, [switch]$Desktop, [int]$Msaa = 4)
+    param([string]$Mame, [string]$Godot, [switch]$Desktop, [int]$Msaa = 4, [string]$Environment = "empty")
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
     $form = New-Object Windows.Forms.Form
     $form.Text = 'DDR Cabinet VR'
-    $form.ClientSize = New-Object Drawing.Size(590, 237)
+    $form.ClientSize = New-Object Drawing.Size(590, 265)
     $form.FormBorderStyle = 'FixedDialog'
     $form.MaximizeBox = $false
     $form.StartPosition = 'CenterScreen'
@@ -60,14 +60,20 @@ function Show-DdrLauncher {
     $games.DropDownStyle = 'DropDownList'
     $games.DisplayMember = 'Label'
     $refresh = New-Control Button 'Rescan' 486 90 87 28
-    $status = New-Control Label '' 88 124 485 40
-    $desktopBox = New-Control CheckBox 'Desktop mode' 88 171 165 28
+    $null = New-Control Label 'Room' 16 132 72 23
+    $rooms = New-Control ComboBox '' 88 129 389 27
+    $rooms.DropDownStyle = 'DropDownList'
+    $roomIds = @('empty', 'bedroom', 'arcade', 'space')
+    $null = $rooms.Items.AddRange(@('Empty (original)', 'Gamer bedroom', 'Arcade lounge', 'Outer space'))
+    $rooms.SelectedIndex = [Math]::Max(0, [Array]::IndexOf($roomIds, $Environment))
+    $status = New-Control Label '' 88 165 485 36
+    $desktopBox = New-Control CheckBox 'Desktop mode' 88 209 165 28
     $desktopBox.Checked = $Desktop.IsPresent
-    $lowMsaa = New-Control CheckBox '2x MSAA' 253 171 118 28
+    $lowMsaa = New-Control CheckBox '2x MSAA' 253 209 118 28
     $lowMsaa.Checked = $Msaa -eq 2
-    $cancel = New-Control Button 'Cancel' 390 170 87 32
+    $cancel = New-Control Button 'Cancel' 390 208 87 32
     $cancel.DialogResult = 'Cancel'
-    $launch = New-Control Button 'Launch' 486 170 87 32
+    $launch = New-Control Button 'Launch' 486 208 87 32
     $form.CancelButton = $cancel
     $form.AcceptButton = $launch
     $form.Tag = $null
@@ -112,6 +118,7 @@ function Show-DdrLauncher {
                 Mame = (Resolve-Path -LiteralPath $mameBox.Text.Trim()).Path
                 Godot = $exe
                 Game = $games.SelectedItem.Set
+                Environment = $roomIds[$rooms.SelectedIndex]
                 Desktop = $desktopBox.Checked
                 Msaa = if ($lowMsaa.Checked) { 2 } else { 4 }
             }

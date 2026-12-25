@@ -3,6 +3,7 @@ extends SceneTree
 const Bridge = preload("res://Bridge.gd")
 const Cabinet = preload("res://Cabinet.gd")
 const Arcade = preload("res://Arcade.gd")
+const Room = preload("res://Room.gd")
 var failures := 0
 
 func expect(condition: bool, message: String) -> void:
@@ -82,6 +83,28 @@ func _initialize() -> void:
 	expect(bridge.counts[2] == 1, "holding an arrow does not retrigger it")
 	bridge.set_mask(5)
 	expect(bridge.counts[0] == 2, "release and press records a second arrow hit")
+	expect(Room.selection(PackedStringArray(["--room=bedroom"])) == "bedroom", "launcher room option is read")
+	expect(Room.selection(PackedStringArray(["--room=unknown"])) == "empty", "unknown rooms fall back to empty")
+	for room_name in Room.OPTIONS:
+		var room := Room.new()
+		root.add_child(room)
+		room.build(room_name)
+		expect(room.selected == room_name, "room builds: " + room_name)
+		match room_name:
+			"empty":
+				expect(room.props.get_child_count() == 1, "empty room only has the original floor")
+			"bedroom":
+				expect(room.props.has_node("Desktop computer") and room.props.has_node("Bed and nightstand"),
+					"bedroom contains desk and bed")
+			"arcade":
+				expect(room.props.has_node("Display cabinet -1 0") and room.props.has_node("Display pinball 1"),
+					"arcade contains display cabinet and pinball props")
+				expect(room.find_children("*", "CollisionObject3D", true, false).is_empty(),
+					"decorative arcade machines cannot intercept controller inputs")
+			"space":
+				expect(room.environment.background_mode == Environment.BG_SKY and room.environment.sky != null,
+					"space surrounds the player with a sky")
+		room.free()
 	if failures == 0:
 		print("VR protocol, monitor, lamps and controls passed")
 	cabinet.free()

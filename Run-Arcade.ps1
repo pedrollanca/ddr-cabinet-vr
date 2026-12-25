@@ -4,7 +4,8 @@ param(
     [string]$Game,
     [switch]$Desktop,
     [switch]$Preview,
-    [ValidateSet(2, 4)][int]$Msaa = 4
+    [ValidateSet(2, 4)][int]$Msaa = 4,
+    [ValidateSet('empty', 'bedroom', 'arcade', 'space')][string]$Environment = 'empty'
 )
 $ErrorActionPreference = 'Stop'
 if (!$Godot) {
@@ -13,11 +14,12 @@ if (!$Godot) {
 }
 if (!$Game -and !$Preview) {
     . (Join-Path $PSScriptRoot 'Choose-Game.ps1')
-    $selection = Show-DdrLauncher -Mame $Mame -Godot $Godot -Desktop:$Desktop -Msaa $Msaa
+    $selection = Show-DdrLauncher -Mame $Mame -Godot $Godot -Desktop:$Desktop -Msaa $Msaa -Environment $Environment
     if (!$selection) { return }
     $Mame = $selection.Mame
     $Godot = $selection.Godot
     $Game = $selection.Game
+    $Environment = $selection.Environment
     $Desktop = $selection.Desktop
     $Msaa = $selection.Msaa
 }
@@ -42,7 +44,7 @@ try {
             -RedirectStandardError (Join-Path $session 'mame-error.log')
     }
     $xrMode = if ($Desktop) { 'off' } else { 'on' }
-    $godotArgs = @('--path', ('"' + $PSScriptRoot + '"'), '--xr-mode', $xrMode, '--', "--msaa=$Msaa")
+    $godotArgs = @('--path', ('"' + $PSScriptRoot + '"'), '--xr-mode', $xrMode, '--', "--msaa=$Msaa", "--room=$Environment")
     if ($Preview) { $godotArgs += '--preview' }
     $client = Start-Process -FilePath $godotExe -ArgumentList $godotArgs -PassThru
     if ($mameProcess -and !$Desktop) {

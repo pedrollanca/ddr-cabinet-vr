@@ -2,6 +2,7 @@ extends Node3D
 
 const Bridge = preload("res://Bridge.gd")
 const Cabinet = preload("res://Cabinet.gd")
+const Room = preload("res://Room.gd")
 const DEFAULT_TOUCH := ["left", "down", "up", "right"]
 const TOUCH_BUTTONS := ["X", "Y", "B", "A"]
 const KEYS := [KEY_LEFT, KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_5, KEY_ENTER, KEY_Q, KEY_E]
@@ -36,7 +37,9 @@ func _ready() -> void:
 	preview = "--preview" in OS.get_cmdline_user_args()
 	add_child(cabinet)
 	cabinet.build()
-	build_room()
+	var room := Room.new()
+	add_child(room)
+	room.build(Room.selection(OS.get_cmdline_user_args()))
 	var xr := XRServer.find_interface("OpenXR")
 	use_xr = xr != null and xr.is_initialized()
 	if use_xr:
@@ -152,25 +155,6 @@ func make_controller(hand: String, tint: Color) -> XRController3D:
 	grip.material_override = Cabinet.material(tint, 0.25)
 	controller.add_child(grip)
 	return controller
-
-func build_room() -> void:
-	var world := WorldEnvironment.new()
-	world.environment = Environment.new()
-	world.environment.background_mode = Environment.BG_COLOR
-	world.environment.background_color = Color("#030407")
-	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color("#bac9e5")
-	world.environment.ambient_light_energy = 0.30
-	add_child(world)
-	var floor_mat := Cabinet.material(Color("#10121a"), 0.1)
-	cabinet.box(Vector3(8.0, 0.1, 7.0), Vector3(0, -0.05, 1.5), floor_mat)
-
-	var fill := OmniLight3D.new()
-	fill.light_color = Color("#c7d5ed")
-	fill.light_energy = 0.48
-	fill.omni_range = 2.6
-	fill.position = Vector3(0, 1.75, 0.92)
-	add_child(fill)
 
 func aimed_action(from: Vector3, direction: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, from + direction * 3.5, 2)
