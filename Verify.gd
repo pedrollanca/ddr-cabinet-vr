@@ -59,12 +59,17 @@ func _initialize() -> void:
 		"active lamp enables its halo and light spill")
 	expect(cabinet.lamp_effects["start1"].all(func(effect): return not effect.visible),
 		"inactive lamp has no halo or light spill")
-	cabinet.update_lamps({"speaker": 1})
+	expect(cabinet.printed_finishes.size() == 5, "all original cabinet decals load")
+	cabinet.update_lamps({"speaker": 1, "halogen 1": 1})
+	expect(cabinet.marquee_material.get_shader_parameter("backlight") == Vector2(1.0, 0.0),
+		"left marquee output backlights only the left part of the decal")
 	expect(cabinet.lamp_effects["neon_woofer"].size() == 4 and
 		cabinet.lamp_effects["neon_woofer"].all(func(effect): return effect.visible),
 		"shared speaker output illuminates both rings")
 	expect(cabinet.buttons.size() == 4, "coin, start and both menu buttons exist")
 	cabinet.waiting()
+	expect(cabinet.marquee_material.get_shader_parameter("backlight") == Vector2.ZERO,
+		"stale frames clear printed marquee backlighting")
 	expect(not cabinet.show_lamps["foot 1p up"].emission_enabled, "stale game clears lamps")
 	expect(cabinet.lamp_effects["neon_woofer"].all(func(effect): return not effect.visible),
 		"stale game clears the halo and light spill")

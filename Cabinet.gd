@@ -29,6 +29,8 @@ var lamp_effects := {}
 var halo_shader := preload("res://LampHalo.gdshader")
 var crt_mount: Node3D
 var screen_material: ShaderMaterial
+var marquee_material: ShaderMaterial
+var printed_finishes := {}
 var screen_texture: ImageTexture
 var status: Label3D
 var buttons := {}
@@ -75,20 +77,41 @@ func label(value: String, at: Vector3, points: int, pixel: float = 0.001) -> Lab
 	add_child(node)
 	return node
 
+func print_decal(name: String, size: Vector2, at: Vector3, yaw := 0.0) -> ShaderMaterial:
+	if not printed_finishes.has(name):
+		var picture := Image.new()
+		var source := FileAccess.get_file_as_string("res://%s.svg" % name)
+		if picture.load_svg_from_string(source) != OK:
+			push_error("Could not load cabinet decal " + name)
+			return null
+		picture.generate_mipmaps()
+		var surface := finish(preload("res://Decal.gdshader"))
+		surface.set_shader_parameter("artwork", ImageTexture.create_from_image(picture))
+		printed_finishes[name] = surface
+	var quad := QuadMesh.new()
+	quad.size = size
+	var card := mesh(quad, at, printed_finishes[name])
+	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.rotation.y = yaw
+	return printed_finishes[name]
+
 func lamp(id: String, tint: Color) -> StandardMaterial3D:
 	var surface := material(tint.darkened(0.86))
-	surface.emission = tint
-	surface.emission_energy_multiplier = 3.0
+	surface.roughness = 0.32
+	surface.emission = tint.lerp(Color.WHITE, 0.14)
+	surface.emission_energy_multiplier = 2.55
 	show_lamps[id] = surface
 	return surface
 
-func add_lamp_effect(id: String, at: Vector3, size: Vector2, floor_lamp := false) -> void:
+func add_lamp_effect(id: String, at: Vector3, size: Vector2, floor_lamp := false, ring_lamp := false) -> void:
 	var surface: StandardMaterial3D = show_lamps[id]
 	var halo := QuadMesh.new()
-	halo.size = size * Vector2(1.68, 1.95)
+	halo.size = size * (Vector2(1.85, 1.85) if ring_lamp else Vector2(1.68, 1.95))
 	var halo_material := ShaderMaterial.new()
 	halo_material.shader = halo_shader
 	halo_material.set_shader_parameter("tint", surface.emission)
+	halo_material.set_shader_parameter("ring_fixture", ring_lamp)
+	halo_material.set_shader_parameter("strength", 0.18 if floor_lamp else 0.26)
 	var haze := mesh(halo, at, halo_material)
 	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if floor_lamp:
@@ -98,9 +121,9 @@ func add_lamp_effect(id: String, at: Vector3, size: Vector2, floor_lamp := false
 	var spill := OmniLight3D.new()
 	spill.position = at + (Vector3.UP if floor_lamp else Vector3.BACK) * (0.068 if floor_lamp else 0.10)
 	spill.light_color = surface.emission
-	spill.light_energy = 0.48 if floor_lamp else 0.72
+	spill.light_energy = 0.52 if floor_lamp else 0.64
 	spill.omni_range = 0.46 if floor_lamp else clampf(size.x + 0.31, 0.32, 0.85)
-	spill.omni_attenuation = 1.4
+	spill.omni_attenuation = 1.8
 	spill.hide()
 	add_child(spill)
 	if not lamp_effects.has(id):
@@ -176,6 +199,8 @@ void fragment() {
 	for side in [-1, 1]:
 		var name := "left" if side < 0 else "right"
 		var tint := Color("#4cbeff") if side < 0 else Color("#ff527f")
+		print_decal("SideStripe", Vector2(0.57, 1.46),
+			Vector3(side * (WIDTH * 0.5 + 0.0015), 0.99, -0.365), side * PI * 0.5)
 		lamp_box("marquee_" + name, tint, Vector3(0.55, 0.23, 0.029), Vector3(side * 0.279, 2.061, 0.075))
 		for level in ["high", "low"]:
 			var y := 1.66 if level == "high" else 1.23
@@ -190,7 +215,7 @@ void fragment() {
 			woofer_mat = lamp("neon_woofer", Color("#ff566e"))
 		var ring := mesh(woofer, Vector3(side * 0.365, 0.413, 0.060), woofer_mat)
 		ring.rotation.x = PI / 2.0
-		add_lamp_effect("neon_woofer", ring.position + Vector3.BACK * 0.015, Vector2(0.31, 0.31))
+		add_lamp_effect("neon_woofer", ring.position + Vector3.BACK * 0.015, Vector2(0.31, 0.31), false, true)
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.121
 		cone.bottom_radius = 0.121
@@ -201,8 +226,10 @@ void fragment() {
 		mesh(grille_face, Vector3(side * 0.365, 0.413, 0.055), grille)
 
 	lamp_box("neon_top", Color("#d4ecff"), Vector3(0.965, 0.042, 0.035), Vector3(0, 2.205, 0.079))
-	label("DANCE  /  ARCADE", Vector3(0, 2.061, 0.098), 53, 0.00135)
+	marquee_material = print_decal("Marquee", Vector2(1.108, 0.232), Vector3(0, 2.061, 0.091))
+	label("RHYTHM SYSTEM", Vector3(0, 1.910, 0.084), 21, 0.00080)
 	box(Vector3(1.095, 0.14, 0.10), Vector3(0, 0.997, 0.051), steel)
+	print_decal("ControlStrip", Vector2(1.071, 0.129), Vector3(0, 0.997, 0.102))
 	control("◀", 6, Vector3(-0.43, 1.0, 0.117), blue)
 	control("START", 5, Vector3(-0.306, 1.0, 0.117), lamp("start1", Color("#63f8c1")))
 	add_lamp_effect("start1", Vector3(-0.306, 1.0, 0.137), Vector2(0.095, 0.065))
@@ -214,6 +241,7 @@ void fragment() {
 	box(Vector3(0.076, 0.010, 0.018), Vector3(0, 0.491, 0.068), steel)
 	box(Vector3(0.053, 0.004, 0.015), Vector3(0, 0.491, 0.071), rubber)
 	box(Vector3(0.065, 0.046, 0.019), Vector3(0, 0.442, 0.067), charcoal)
+	print_decal("CoinNotice", Vector2(0.116, 0.062), Vector3(0, 0.696, 0.065))
 	control("COIN", 4, Vector3(0, 0.605, 0.080), material(Color("#9d452a")))
 
 	for player in [1, 2]:
@@ -230,6 +258,8 @@ func build_stage(player: int) -> void:
 			Vector3(x, 0.103, STAGE_Z + (STAGE_DEPTH / 2.0) * edge), steel)
 		box(Vector3(PAD_WIDTH - 0.008, 0.009, 0.112),
 			Vector3(x, STAGE_TOP - 0.006, STAGE_Z + 0.474 * edge), steel)
+	print_decal("StageStrip", Vector2(0.84, 0.041), Vector3(x, 0.103, STAGE_Z + STAGE_DEPTH * 0.5 + 0.007))
+	label("PLAYER %d" % player, Vector3(x, 0.104, STAGE_Z + STAGE_DEPTH * 0.5 + 0.008), 20, 0.00083)
 	var grid := 0.277
 	var screw_positions := PackedVector3Array()
 	var panels := {
@@ -306,6 +336,10 @@ func update_lamps(values: Dictionary) -> void:
 		surface.emission_enabled = lit
 		for effect: Node3D in lamp_effects[id]:
 			effect.visible = lit
+	if marquee_material != null:
+		marquee_material.set_shader_parameter("backlight", Vector2(
+			float(show_lamps["marquee_left"].emission_enabled),
+			float(show_lamps["marquee_right"].emission_enabled)))
 
 func show_frame(frame: Dictionary) -> void:
 	var picture := Image.create_from_data(frame.width, frame.height, false, Image.FORMAT_RGBA8, frame.pixels)

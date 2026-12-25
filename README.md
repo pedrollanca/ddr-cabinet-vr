@@ -1,6 +1,6 @@
 # DDR Cabinet VR
 
-Version 0.2.0. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
+Version 0.2.1. A Windows PC VR companion for an existing MAME installation. It runs a live MAME game on the monitor of an original 3D arcade cabinet. The two dance stages and cabinet lamp groups use the running game's output states. The game still handles scoring, timing, coin credits and menus.
 
 ## Start a session
 
@@ -38,6 +38,8 @@ To remap the face buttons, edit the generated `controls.cfg` file in `%APPDATA%\
 The CRT leans back eight degrees. Rendering defaults to 4× MSAA, with filtered monitor sampling and distance-filtered steel and grille detail. If headset motion stutters, select **2x MSAA** in the launcher or add `-Msaa 2` to a direct PowerShell launch to compare GPU load. If an artifact persists, compare the same movement in the Windows mirror and the headset to help isolate the rendering or Link path.
 
 ## Cabinet and compatibility
+
+The original Pulse cabinet graphics include a printed marquee, control strip, side graphics, coin label, and stage trim. MAME separately backlights the two sides of the marquee. The speaker halos follow the ring shape, and the pad lamps use a softer glow.
 
 The model uses the dimensions of a classic two-player Konami cabinet. The main unit is 1.210 m wide and 0.730 m deep, with the title assembly at 2.252 m high. Each stage is 0.890 m wide and the model uses a 1.080 m stage depth. Trim, buttons, panel sizes, and decorative artwork are modeled approximations. [Konami cabinet specifications](https://www.manualslib.com/manual/1756526/Konami-Dance-Dance-Revolution.html)
 
