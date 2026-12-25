@@ -110,25 +110,20 @@ func build_room() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.background_mode = Environment.BG_COLOR
-	world.environment.background_color = Color("#141722")
+	world.environment.background_color = Color("#030407")
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color("#c7d9ff")
-	world.environment.ambient_light_energy = 0.68
+	world.environment.ambient_light_color = Color("#bac9e5")
+	world.environment.ambient_light_energy = 0.30
 	add_child(world)
-	var wall := Cabinet.material(Color("#242939"))
-	var floor_mat := Cabinet.material(Color("#313849"), 0.22)
-	var trim := Cabinet.material(Color("#4e6383"), 0.4)
+	var floor_mat := Cabinet.material(Color("#10121a"), 0.1)
 	cabinet.box(Vector3(8.0, 0.1, 7.0), Vector3(0, -0.05, 1.5), floor_mat)
-	cabinet.box(Vector3(8.0, 3.3, 0.15), Vector3(0, 1.65, -1.43), wall)
-	for side in [-1, 1]:
-		cabinet.box(Vector3(0.15, 3.3, 7.0), Vector3(3.95 * side, 1.65, 1.5), wall)
-		cabinet.box(Vector3(0.022, 0.004, 3.4), Vector3(1.04 * side, 0.002, 0.86), trim)
-		var light := OmniLight3D.new()
-		light.light_color = Color("#85b6ff") if side < 0 else Color("#ff9aab")
-		light.light_energy = 0.85
-		light.omni_range = 4.3
-		light.position = Vector3(1.6 * side, 2.46, 1.1)
-		add_child(light)
+
+	var fill := OmniLight3D.new()
+	fill.light_color = Color("#c7d5ed")
+	fill.light_energy = 0.48
+	fill.omni_range = 2.6
+	fill.position = Vector3(0, 1.75, 0.92)
+	add_child(fill)
 
 func aimed_action(from: Vector3, direction: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, from + direction * 3.5, 2)

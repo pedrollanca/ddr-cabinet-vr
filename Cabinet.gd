@@ -24,6 +24,8 @@ const LAMPS := {
 }
 
 var show_lamps := {}
+var lamp_effects := {}
+var halo_shader := preload("res://LampHalo.gdshader")
 var screen_material: ShaderMaterial
 var screen_texture: ImageTexture
 var status: Label3D
@@ -64,10 +66,40 @@ func label(value: String, at: Vector3, points: int, pixel: float = 0.001) -> Lab
 	return node
 
 func lamp(id: String, tint: Color) -> StandardMaterial3D:
-	var surface := material(tint.darkened(0.72))
+	var surface := material(tint.darkened(0.86))
 	surface.emission = tint
+	surface.emission_energy_multiplier = 3.0
 	show_lamps[id] = surface
 	return surface
+
+func add_lamp_effect(id: String, at: Vector3, size: Vector2, floor_lamp := false) -> void:
+	var surface: StandardMaterial3D = show_lamps[id]
+	var halo := QuadMesh.new()
+	halo.size = size * Vector2(1.68, 1.95)
+	var halo_material := ShaderMaterial.new()
+	halo_material.shader = halo_shader
+	halo_material.set_shader_parameter("tint", surface.emission)
+	var haze := mesh(halo, at, halo_material)
+	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if floor_lamp:
+		haze.rotation.x = -PI / 2.0
+	haze.hide()
+
+	var spill := OmniLight3D.new()
+	spill.position = at + (Vector3.UP if floor_lamp else Vector3.BACK) * (0.068 if floor_lamp else 0.10)
+	spill.light_color = surface.emission
+	spill.light_energy = 0.48 if floor_lamp else 0.72
+	spill.omni_range = 0.46 if floor_lamp else clampf(size.x + 0.31, 0.32, 0.85)
+	spill.omni_attenuation = 1.4
+	spill.hide()
+	add_child(spill)
+	if not lamp_effects.has(id):
+		lamp_effects[id] = []
+	lamp_effects[id].append_array([haze, spill])
+
+func lamp_box(id: String, tint: Color, size: Vector3, at: Vector3) -> void:
+	box(size, at, lamp(id, tint))
+	add_lamp_effect(id, at + Vector3.BACK * (size.z * 0.5 + 0.004), Vector2(size.x, size.y))
 
 func tube(from: Vector3, to: Vector3, radius: float, surface: Material) -> void:
 	var shape := CylinderMesh.new()
@@ -119,10 +151,10 @@ void fragment() {
 	for side in [-1, 1]:
 		var name := "left" if side < 0 else "right"
 		var tint := Color("#4cbeff") if side < 0 else Color("#ff527f")
-		box(Vector3(0.55, 0.23, 0.029), Vector3(side * 0.279, 2.061, 0.075), lamp("marquee_" + name, tint))
+		lamp_box("marquee_" + name, tint, Vector3(0.55, 0.23, 0.029), Vector3(side * 0.279, 2.061, 0.075))
 		for level in ["high", "low"]:
 			var y := 1.66 if level == "high" else 1.23
-			box(Vector3(0.052, 0.25, 0.032), Vector3(side * 0.536, y, 0.061), lamp(name + "_" + level, tint))
+			lamp_box(name + "_" + level, tint, Vector3(0.052, 0.25, 0.032), Vector3(side * 0.536, y, 0.061))
 		var woofer := TorusMesh.new()
 		woofer.inner_radius = 0.132
 		woofer.outer_radius = 0.152
@@ -133,19 +165,22 @@ void fragment() {
 			woofer_mat = lamp("neon_woofer", Color("#ff566e"))
 		var ring := mesh(woofer, Vector3(side * 0.365, 0.413, 0.060), woofer_mat)
 		ring.rotation.x = PI / 2.0
+		add_lamp_effect("neon_woofer", ring.position + Vector3.BACK * 0.015, Vector2(0.31, 0.31))
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.121
 		cone.bottom_radius = 0.121
 		cone.height = 0.043
 		mesh(cone, Vector3(side * 0.365, 0.413, 0.032), rubber).rotation.x = PI / 2.0
 
-	box(Vector3(0.965, 0.025, 0.035), Vector3(0, 2.205, 0.079), lamp("neon_top", Color("#eaffff")))
+	lamp_box("neon_top", Color("#d4ecff"), Vector3(0.965, 0.042, 0.035), Vector3(0, 2.205, 0.079))
 	label("DANCE  /  ARCADE", Vector3(0, 2.061, 0.098), 53, 0.00135)
 	box(Vector3(1.095, 0.14, 0.10), Vector3(0, 0.997, 0.051), steel)
 	control("◀", 6, Vector3(-0.43, 1.0, 0.117), blue)
 	control("START", 5, Vector3(-0.306, 1.0, 0.117), lamp("start1", Color("#63f8c1")))
+	add_lamp_effect("start1", Vector3(-0.306, 1.0, 0.137), Vector2(0.095, 0.065))
 	control("▶", 7, Vector3(-0.182, 1.0, 0.117), blue)
 	control("P2", -1, Vector3(0.306, 1.0, 0.117), lamp("start2", Color("#ffa8be")))
+	add_lamp_effect("start2", Vector3(0.306, 1.0, 0.137), Vector2(0.095, 0.065))
 	box(Vector3(0.211, 0.363, 0.034), Vector3(0, 0.555, 0.033), steel)
 	control("COIN", 4, Vector3(0, 0.605, 0.066), blue)
 
@@ -172,6 +207,7 @@ func build_stage(player: int) -> void:
 				var panel: Array = panels[key]
 				var id := "foot %dp %s" % [player, panel[0]]
 				surface = lamp(id, panel[2])
+				add_lamp_effect(id, at + Vector3.UP * 0.010, Vector2(0.267, 0.267), true)
 				var arrow := label(panel[1], at + Vector3(0, 0.011, 0), 86, 0.0024)
 				arrow.rotation.x = -PI / 2.0
 			box(Vector3(grid - 0.010, 0.018, grid - 0.010), at, surface)
@@ -197,8 +233,12 @@ static func lamp_on(groups: Array, values: Dictionary) -> bool:
 func update_lamps(values: Dictionary) -> void:
 	for id in show_lamps:
 		var surface: StandardMaterial3D = show_lamps[id]
-		surface.emission_enabled = lamp_on(LAMPS.get(id, [[id]]), values)
-		surface.emission_energy_multiplier = 1.7
+		var lit := lamp_on(LAMPS.get(id, [[id]]), values)
+		if surface.emission_enabled == lit:
+			continue
+		surface.emission_enabled = lit
+		for effect: Node3D in lamp_effects[id]:
+			effect.visible = lit
 
 func show_frame(frame: Dictionary) -> void:
 	var picture := Image.create_from_data(frame.width, frame.height, false, Image.FORMAT_RGBA8, frame.pixels)

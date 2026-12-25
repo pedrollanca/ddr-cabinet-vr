@@ -48,9 +48,19 @@ func _initialize() -> void:
 	expect(cabinet.screen_texture.get_width() == 2, "game frame reaches monitor texture")
 	expect(cabinet.show_lamps["foot 1p up"].emission_enabled, "game frame lights stage")
 	expect(not cabinet.show_lamps["start1"].emission_enabled, "inactive game output stays off")
+	expect(cabinet.lamp_effects["foot 1p up"].all(func(effect): return effect.visible),
+		"active lamp enables its halo and light spill")
+	expect(cabinet.lamp_effects["start1"].all(func(effect): return not effect.visible),
+		"inactive lamp has no halo or light spill")
+	cabinet.update_lamps({"speaker": 1})
+	expect(cabinet.lamp_effects["neon_woofer"].size() == 4 and
+		cabinet.lamp_effects["neon_woofer"].all(func(effect): return effect.visible),
+		"shared speaker output illuminates both rings")
 	expect(cabinet.buttons.size() == 4, "coin, start and both menu buttons exist")
 	cabinet.waiting()
 	expect(not cabinet.show_lamps["foot 1p up"].emission_enabled, "stale game clears lamps")
+	expect(cabinet.lamp_effects["neon_woofer"].all(func(effect): return not effect.visible),
+		"stale game clears the halo and light spill")
 	var bridge := Bridge.new()
 	bridge.folder = ""
 	bridge.set_mask(5)
